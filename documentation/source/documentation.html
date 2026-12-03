@@ -1,0 +1,1152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Washing Machine Controller in VHDL – Documentation</title>
+<style>
+  @page { size: A4; margin: 20mm 18mm 20mm 18mm; }
+  :root {
+    --ink: #1d2430;
+    --muted: #5b6575;
+    --line: #d5dbe4;
+    --soft: #f3f6fa;
+    --accent: #1f5fa8;
+    --accent-soft: #e6eef8;
+    --opt: #8a5a00;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0;
+    font-family: "Liberation Sans", "DejaVu Sans", Arial, Helvetica, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.5;
+    color: var(--ink);
+    background: #fff;
+  }
+  code, .mono { font-family: "DejaVu Sans Mono", "Liberation Mono", Consolas, monospace; font-size: 0.88em; }
+  code { background: var(--soft); padding: 0.05em 0.3em; border-radius: 3px; }
+  h1, h2, h3 { line-height: 1.25; color: var(--ink); }
+  h2 {
+    font-size: 16pt; margin: 0 0 10pt; padding-bottom: 5pt;
+    border-bottom: 2px solid var(--accent);
+    break-before: page;
+  }
+  h2 .num { color: var(--accent); margin-right: 6pt; }
+  h3 { font-size: 12pt; margin: 16pt 0 6pt; break-after: avoid; }
+  p { margin: 0 0 8pt; }
+  ul, ol { margin: 0 0 8pt; padding-left: 18pt; }
+  li { margin-bottom: 2pt; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 12pt; font-size: 9.5pt; break-inside: avoid; }
+  th, td { border: 1px solid var(--line); padding: 4pt 6pt; text-align: left; vertical-align: top; }
+  th { background: var(--accent-soft); font-weight: bold; }
+  tr:nth-child(even) td { background: #fafbfd; }
+  figure { margin: 8pt 0 14pt; break-inside: avoid; }
+  figcaption { font-size: 9pt; color: var(--muted); text-align: center; margin-top: 4pt; }
+  svg { width: 100%; height: auto; display: block; }
+  .note {
+    border-left: 3px solid var(--accent); background: var(--accent-soft);
+    padding: 6pt 10pt; margin: 8pt 0 12pt; font-size: 9.5pt; break-inside: avoid;
+  }
+  .warn { border-left-color: var(--opt); background: #fbf3e4; }
+
+  /* Cover */
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .cover .top { margin-top: 40mm; }
+  .cover .kicker { color: var(--accent); font-weight: bold; letter-spacing: 0.08em; text-transform: uppercase; font-size: 10pt; }
+  .cover h1 { font-size: 30pt; margin: 8pt 0 10pt; }
+  .cover .sub { font-size: 13pt; color: var(--muted); max-width: 140mm; }
+  .cover .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10pt; margin-top: 24mm; }
+  .cover .fact { border-top: 2px solid var(--accent); padding-top: 6pt; }
+  .cover .fact b { display: block; font-size: 15pt; }
+  .cover .fact span { color: var(--muted); font-size: 9.5pt; }
+  .cover .bottom { color: var(--muted); font-size: 9.5pt; border-top: 1px solid var(--line); padding-top: 6pt; }
+
+  /* TOC */
+  .toc { break-before: page; }
+  .toc h2 { break-before: avoid; }
+  .toc ol { list-style: none; padding: 0; margin: 0; }
+  .toc > ol > li { margin: 6pt 0; font-weight: bold; }
+  .toc ol ol { padding-left: 16pt; font-weight: normal; }
+  .toc ol ol li { margin: 2pt 0; }
+  .toc a { color: var(--ink); text-decoration: none; }
+
+  a { color: var(--accent); }
+  table.tb { table-layout: fixed; }
+  table.tb code { overflow-wrap: anywhere; font-size: 0.82em; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12pt; }
+</style>
+</head>
+<body>
+
+<!-- ============================ COVER ============================ -->
+<section class="cover">
+  <div class="top">
+    <div class="kicker">Project documentation</div>
+    <h1>Washing Machine Controller in VHDL</h1>
+    <p class="sub">A finite-state-machine controller for an FPGA washing machine, with automatic programs, a manual mode, door safety, a countdown timer and a seven-segment display.</p>
+    <div class="facts">
+      <div class="fact"><b>5</b><span>automatic programs</span></div>
+      <div class="fact"><b>9 + 13</b><span>main states and washing sub-states</span></div>
+      <div class="fact"><b>100 MHz</b><span>system clock</span></div>
+    </div>
+  </div>
+  <div class="bottom">Source code: github.com/arianaDaboc/washing-machine-vhdl</div>
+</section>
+
+<!-- ============================ TOC ============================ -->
+<section class="toc">
+  <h2>Contents</h2>
+  <ol>
+    <li><a href="#spec">1. Project specification</a>
+      <ol><li>1.1 Requirements</li><li>1.2 Operating procedure</li><li>1.3 Safety</li></ol></li>
+    <li><a href="#design">2. Design</a>
+      <ol><li>2.1 Black box</li><li>2.2 Control unit and execution unit</li><li>2.3 Block diagram</li><li>2.4 Main state machine</li><li>2.5 Washing cycle</li><li>2.6 Spin sequence</li><li>2.7 Timing and program duration</li><li>2.8 Display and status LEDs</li></ol></li>
+    <li><a href="#modules">3. Module reference</a></li>
+    <li><a href="#verification">4. Simulation and verification</a></li>
+    <li><a href="#manual">5. User manual</a></li>
+    <li><a href="#further">6. Known limitations and further development</a></li>
+  </ol>
+</section>
+
+<!-- ============================ 1. SPEC ============================ -->
+<section id="spec">
+  <h2><span class="num">1</span>Project specification</h2>
+
+  <h3>1.1 Requirements</h3>
+  <p>Implement a controller for a washing machine on an FPGA. The controller must run both <b>automatic</b> and <b>manual</b> washes, with configurable <b>temperature</b>, <b>spin speed</b>, <b>prewash</b> and <b>extra rinse</b>.</p>
+  <ul>
+    <li><b>Automatic mode:</b> the user picks one of five programs, and the program sets temperature, spin speed, prewash and extra rinse.</li>
+    <li><b>Manual mode:</b> the user sets each parameter in turn and confirms it.</li>
+    <li><b>Temperatures:</b> 30, 40, 60 and 90 °C. <b>Spin speeds:</b> 800, 1000 and 1200 rpm.</li>
+    <li>The remaining time is calculated from the chosen settings and counted down every second.</li>
+    <li>The current state and settings are shown on a seven-segment display and four status LEDs.</li>
+    <li>A global reset returns the controller to the idle state at any time.</li>
+  </ul>
+
+  <table>
+    <tr><th><code>preset_sel</code></th><th>Program</th><th>Temperature</th><th>Spin speed</th><th>Prewash</th><th>Extra rinse</th></tr>
+    <tr><td><code>000</code></td><td>Quick Wash</td><td>30 °C</td><td>1200 rpm</td><td>no</td><td>no</td></tr>
+    <tr><td><code>001</code></td><td>Shirts</td><td>60 °C</td><td>800 rpm</td><td>no</td><td>no</td></tr>
+    <tr><td><code>010</code></td><td>Dark Colors</td><td>40 °C</td><td>1000 rpm</td><td>no</td><td>yes</td></tr>
+    <tr><td><code>011</code></td><td>Dirty Laundry</td><td>40 °C</td><td>1000 rpm</td><td>yes</td><td>no</td></tr>
+    <tr><td><code>100</code></td><td>Antiallergenic</td><td>90 °C</td><td>1200 rpm</td><td>no</td><td>yes</td></tr>
+    <tr><td><code>101</code>–<code>111</code></td><td>(unused code)</td><td>40 °C</td><td>800 rpm</td><td>no</td><td>no</td></tr>
+  </table>
+
+  <h3>1.2 Operating procedure</h3>
+  <p>A typical cycle moves from user input, through configuration, to washing and back to idle.</p>
+  <ol>
+    <li><b>Idle.</b> After power-up or reset the controller is in <code>IDLE</code>. All actuators are off and the door is unlocked.</li>
+    <li><b>Door closed.</b> When <code>door_closed</code> goes high the controller enters configuration and reads the mode switch <code>mode_auto</code>.</li>
+    <li><b>Configuration.</b> In automatic mode the user chooses a program with <code>preset_sel</code> and confirms with <code>config_saved</code>. In manual mode the user sets temperature, then spin speed, then options, confirming each step with <code>config_saved</code>.</li>
+    <li><b>Start.</b> In <code>READY</code>, pressing <code>start_btn</code> with the door closed calculates the program time, locks the door and starts washing.</li>
+    <li><b>Washing.</b> The machine fills with water, optionally prewashes, heats, runs the main wash, drains, rinses (once or twice), drains again and spins.</li>
+    <li><b>Complete.</b> When the spin ends the actuators stop, the controller returns to <code>IDLE</code> and the door unlocks.</li>
+  </ol>
+
+  <h3>1.3 Safety</h3>
+  <ul>
+    <li>The cycle can start only when <code>door_closed = '1'</code>, both to leave <code>IDLE</code> and to leave <code>READY</code>.</li>
+    <li>The door lock is set when the cycle starts and stays set for the whole of <code>WASHING</code>.</li>
+    <li><code>reset</code> is asynchronous: it returns every register to its initial value and the controller to <code>IDLE</code> immediately, with all actuators off.</li>
+  </ul>
+</section>
+
+<!-- ============================ 2. DESIGN ============================ -->
+<section id="design">
+  <h2><span class="num">2</span>Design</h2>
+
+  <h3>2.1 Black box</h3>
+  <p>Seen from outside, the controller is the top-level entity <code>main</code>. These are all of its ports.</p>
+  <table>
+    <tr><th>Port</th><th>Direction</th><th>Width</th><th>Description</th></tr>
+    <tr><td><code>clk</code></td><td>in</td><td>1</td><td>100 MHz system clock</td></tr>
+    <tr><td><code>reset</code></td><td>in</td><td>1</td><td>Asynchronous reset, active high, back to <code>IDLE</code></td></tr>
+    <tr><td><code>start_btn</code></td><td>in</td><td>1</td><td>Starts the washing cycle from <code>READY</code></td></tr>
+    <tr><td><code>door_closed</code></td><td>in</td><td>1</td><td>Door sensor, <code>'1'</code> when the door is shut</td></tr>
+    <tr><td><code>mode_auto</code></td><td>in</td><td>1</td><td><code>'1'</code> automatic mode, <code>'0'</code> manual mode</td></tr>
+    <tr><td><code>preset_sel</code></td><td>in</td><td>3</td><td>Automatic program (see table in 1.1)</td></tr>
+    <tr><td><code>temp_sel</code></td><td>in</td><td>2</td><td>Manual temperature: <code>00</code> 30 °C, <code>01</code> 40 °C, <code>10</code> 60 °C, <code>11</code> 90 °C</td></tr>
+    <tr><td><code>speed_sel</code></td><td>in</td><td>2</td><td>Manual spin speed: <code>00</code> 800, <code>01</code> 1000, <code>10</code> 1200 rpm</td></tr>
+    <tr><td><code>prewash_btn</code></td><td>in</td><td>1</td><td>Enables prewash (manual mode)</td></tr>
+    <tr><td><code>extra_rinse_btn</code></td><td>in</td><td>1</td><td>Enables extra rinse (manual mode)</td></tr>
+    <tr><td><code>config_saved</code></td><td>in</td><td>1</td><td>Confirms the current configuration step</td></tr>
+    <tr><td><code>ssd_display</code></td><td>out</td><td>8</td><td>Value shown on the seven-segment display</td></tr>
+    <tr><td><code>state_leds</code></td><td>out</td><td>4</td><td>Code of the current main state</td></tr>
+  </table>
+  <p>Internally the design also drives the machine's actuators: <code>water_valve</code>, <code>heater</code>, <code>motor_on</code>, <code>drain_valve</code> and <code>door_lock</code>. They are produced by the signal handler and can be watched in simulation. In the current top level they are not routed to output pins (see chapter 6).</p>
+
+  <h3>2.2 Control unit and execution unit</h3>
+  <p>The design is split top-down into a <b>control unit</b> (CU), which decides what happens next, and an <b>execution unit</b> (EU), which holds the data, timers and actuator outputs and reports status back to the CU. The two are then built bottom-up as separate VHDL modules.</p>
+  <table>
+    <tr><th>Unit</th><th>Module</th><th>Responsibility</th></tr>
+    <tr><td>CU</td><td><code>state_transition_module</code></td><td>Main FSM: register for the main state and next-state logic for configuration and start.</td></tr>
+    <tr><td>EU (and washing CU)</td><td><code>signal_handler_module</code></td><td>Stores settings, computes the program time, runs the cascaded second and minute counters, sequences the 13 washing sub-states and drives the actuators.</td></tr>
+    <tr><td>EU</td><td><code>spin_decoder_module</code></td><td>Decodes the spin phase into motor and drain control bits.</td></tr>
+    <tr><td>EU</td><td><code>display_controller_module</code></td><td>Turns the current state and settings into display and LED values.</td></tr>
+  </table>
+
+  <div class="two">
+    <div>
+      <p><b>From CU to EU</b></p>
+      <ul>
+        <li><code>current_state</code> tells the signal handler which settings to store, when to start the cycle and when to run the washing sequence.</li>
+        <li>The display controller uses <code>current_state</code> to choose what to show.</li>
+      </ul>
+    </div>
+    <div>
+      <p><b>From EU to CU</b></p>
+      <ul>
+        <li><code>temp_saved</code>, <code>speed_saved</code>, <code>options_saved</code> tell the FSM that a manual step has been stored.</li>
+        <li><code>washing_substate = COMPLETE</code> tells the FSM that the cycle has ended.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>2.3 Block diagram</h3>
+  <figure>
+    <svg viewBox="0 0 1000 340" xmlns="http://www.w3.org/2000/svg" font-family="Liberation Sans, Arial, sans-serif" font-size="13">
+      <defs>
+        <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d2430"/></marker>
+      </defs>
+      <!-- inputs -->
+      <rect x="10" y="20" width="160" height="290" rx="6" fill="#f3f6fa" stroke="#9aa6b6"/>
+      <text x="90" y="42" text-anchor="middle" font-weight="bold">Inputs</text>
+      <g font-family="DejaVu Sans Mono, monospace" font-size="11.5" fill="#1d2430">
+        <text x="22" y="66">clk, reset</text>
+        <text x="22" y="88">start_btn</text>
+        <text x="22" y="110">door_closed</text>
+        <text x="22" y="132">mode_auto</text>
+        <text x="22" y="154">config_saved</text>
+        <text x="22" y="176">preset_sel[2:0]</text>
+        <text x="22" y="198">temp_sel[1:0]</text>
+        <text x="22" y="220">speed_sel[1:0]</text>
+        <text x="22" y="242">prewash_btn</text>
+        <text x="22" y="264">extra_rinse_btn</text>
+      </g>
+      <!-- CU -->
+      <rect x="250" y="30" width="260" height="90" rx="6" fill="#e6eef8" stroke="#1f5fa8" stroke-width="1.5"/>
+      <text x="380" y="62" text-anchor="middle" font-weight="bold">state_transition_module</text>
+      <text x="380" y="84" text-anchor="middle" fill="#5b6575">Control unit · main FSM</text>
+      <!-- EU -->
+      <rect x="250" y="190" width="260" height="110" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+      <text x="380" y="226" text-anchor="middle" font-weight="bold">signal_handler_module</text>
+      <text x="380" y="248" text-anchor="middle" fill="#5b6575">Settings · timers · washing</text>
+      <text x="380" y="266" text-anchor="middle" fill="#5b6575">sub-states · actuators</text>
+      <!-- display -->
+      <rect x="620" y="30" width="220" height="90" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+      <text x="730" y="70" text-anchor="middle" font-weight="bold">display_controller_module</text>
+      <text x="730" y="92" text-anchor="middle" fill="#5b6575">display · LEDs</text>
+      <!-- spin -->
+      <rect x="620" y="220" width="220" height="70" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+      <text x="730" y="252" text-anchor="middle" font-weight="bold">spin_decoder_module</text>
+      <text x="730" y="272" text-anchor="middle" fill="#5b6575">spin phase decoder</text>
+      <!-- arrows -->
+      <g stroke="#1d2430" stroke-width="1.4" fill="none" marker-end="url(#a1)">
+        <path d="M170,75 L248,75"/>
+        <path d="M170,245 L248,245"/>
+        <path d="M340,120 L340,188"/>
+        <path d="M420,190 L420,122"/>
+        <path d="M510,60 L618,60"/>
+        <path d="M510,215 L565,215 L565,100 L618,100"/>
+        <path d="M510,265 L618,265"/>
+        <path d="M840,60 L990,60"/>
+        <path d="M840,100 L990,100"/>
+        <path d="M840,255 L990,255" stroke-dasharray="4 3"/>
+      </g>
+      <g font-size="11.5" fill="#1d2430">
+        <text x="332" y="160" text-anchor="end">current_state</text>
+        <text x="428" y="150">substate,</text>
+        <text x="428" y="165">*_saved flags</text>
+        <text x="520" y="52">current_state</text>
+        <text x="572" y="150">settings,</text>
+        <text x="572" y="165">remaining_time</text>
+        <text x="520" y="285">spin_phase</text>
+        <text x="850" y="52">ssd_display[7:0]</text>
+        <text x="850" y="92">state_leds[3:0]</text>
+        <text x="850" y="247">spin_outputs</text>
+        <text x="850" y="275" fill="#5b6575">(internal)</text>
+        <text x="380" y="325" text-anchor="middle" fill="#5b6575">actuators: water_valve, heater, motor_on, drain_valve, door_lock (internal)</text>
+      </g>
+    </svg>
+    <figcaption>Figure 1. Modules inside the top-level entity <code>main</code> and the main signals between them.</figcaption>
+  </figure>
+  <p>The package <code>washing_machine_pkg</code> is shared by all modules. It defines the state types, the temperature and speed codes, the clock constants, the program-time function and the counter helpers.</p>
+
+  <h3>2.4 Main state machine</h3>
+  <p>The main FSM lives in <code>state_transition_module</code>. It is a two-process machine: a clocked state register with asynchronous reset, and a combinational next-state process.</p>
+  <figure>
+    <svg viewBox="0 0 1000 400" xmlns="http://www.w3.org/2000/svg" font-family="Liberation Sans, Arial, sans-serif" font-size="13">
+      <defs>
+        <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d2430"/></marker>
+      </defs>
+      <g font-family="DejaVu Sans Mono, monospace" font-size="12" font-weight="bold" text-anchor="middle">
+        <rect x="10" y="100" width="140" height="36" rx="18" fill="#e6eef8" stroke="#1f5fa8" stroke-width="1.5"/><text x="80" y="123">IDLE</text>
+        <rect x="190" y="100" width="140" height="36" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/><text x="260" y="123">MODE_SELECT</text>
+        <rect x="370" y="100" width="140" height="36" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/><text x="440" y="123">CHECK_MODE</text>
+        <rect x="560" y="20" width="140" height="36" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/><text x="630" y="43">AUTO_PRESET</text>
+        <rect x="560" y="160" width="140" height="36" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/><text x="630" y="183">MANUAL_TEMP</text>
+        <rect x="560" y="230" width="140" height="36" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/><text x="630" y="253">MANUAL_SPEED</text>
+        <rect x="560" y="300" width="140" height="36" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/><text x="630" y="323">MANUAL_OPTIONS</text>
+        <rect x="760" y="100" width="140" height="36" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/><text x="830" y="123">READY</text>
+        <rect x="760" y="200" width="140" height="36" rx="6" fill="#e6eef8" stroke="#1f5fa8" stroke-width="1.5"/><text x="830" y="223">WASHING</text>
+      </g>
+      <g stroke="#1d2430" stroke-width="1.4" fill="none" marker-end="url(#a2)">
+        <path d="M150,118 L188,118"/>
+        <path d="M330,118 L368,118"/>
+        <path d="M510,112 L535,112 L535,38 L558,38"/>
+        <path d="M510,124 L535,124 L535,178 L558,178"/>
+        <path d="M630,196 L630,228"/>
+        <path d="M630,266 L630,298"/>
+        <path d="M700,38 L730,38 L730,112 L758,112"/>
+        <path d="M700,318 L730,318 L730,124 L758,124"/>
+        <path d="M830,136 L830,198"/>
+        <path d="M830,236 L830,375 L80,375 L80,138"/>
+      </g>
+      <g font-size="11.5" fill="#1d2430">
+        <text x="169" y="92" text-anchor="middle">door_closed</text>
+        <text x="543" y="82">mode_auto=1</text>
+        <text x="543" y="150" text-anchor="start" dy="0">mode_auto=0</text>
+        <text x="640" y="217">config_saved</text>
+        <text x="640" y="287">config_saved</text>
+        <text x="738" y="80">config_saved</text>
+        <text x="722" y="352" text-anchor="end">config_saved</text>
+        <text x="840" y="165">start_btn &</text>
+        <text x="840" y="180">door_closed</text>
+        <text x="450" y="368" text-anchor="middle">washing_substate = COMPLETE</text>
+        <text x="10" y="30" fill="#5b6575">reset = '1' (asynchronous) → IDLE from any state</text>
+      </g>
+    </svg>
+    <figcaption>Figure 2. Main state machine. Transitions without a label happen on the next clock edge. Each manual step also waits until its value has been stored (see table).</figcaption>
+  </figure>
+
+  <table>
+    <tr><th>State</th><th>Leaves when</th><th>Next state</th></tr>
+    <tr><td><code>IDLE</code></td><td><code>door_closed = '1'</code></td><td><code>MODE_SELECT</code></td></tr>
+    <tr><td><code>MODE_SELECT</code></td><td>always (one clock cycle)</td><td><code>CHECK_MODE</code></td></tr>
+    <tr><td><code>CHECK_MODE</code></td><td>always (one clock cycle)</td><td><code>AUTO_PRESET</code> if <code>mode_auto = '1'</code>, else <code>MANUAL_TEMP</code></td></tr>
+    <tr><td><code>AUTO_PRESET</code></td><td><code>config_saved = '1'</code></td><td><code>READY</code></td></tr>
+    <tr><td><code>MANUAL_TEMP</code></td><td><code>config_saved = '1'</code> and temperature stored</td><td><code>MANUAL_SPEED</code></td></tr>
+    <tr><td><code>MANUAL_SPEED</code></td><td><code>config_saved = '1'</code> and speed stored</td><td><code>MANUAL_OPTIONS</code></td></tr>
+    <tr><td><code>MANUAL_OPTIONS</code></td><td><code>config_saved = '1'</code> and options stored</td><td><code>READY</code></td></tr>
+    <tr><td><code>READY</code></td><td><code>start_btn = '1'</code> and <code>door_closed = '1'</code></td><td><code>WASHING</code></td></tr>
+    <tr><td><code>WASHING</code></td><td><code>washing_substate = COMPLETE</code></td><td><code>IDLE</code></td></tr>
+  </table>
+  <div class="note">Because <code>MODE_SELECT</code> and <code>CHECK_MODE</code> last a single clock cycle, <code>mode_auto</code> must already be set when the door is closed.</div>
+
+  <h3>2.5 Washing cycle</h3>
+  <p>While the main FSM is in <code>WASHING</code>, the signal handler steps through 13 sub-states. Each timed sub-state waits a fixed number of seconds on the cascaded counters, then resets them and moves on. The durations are shortened so that a whole cycle can be demonstrated on the board in a minute or two.</p>
+  <figure>
+    <svg viewBox="0 0 1000 225" xmlns="http://www.w3.org/2000/svg" font-family="Liberation Sans, Arial, sans-serif" font-size="11">
+      <defs>
+        <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d2430"/></marker>
+      </defs>
+      <g text-anchor="middle">
+        <!-- row 1 -->
+        <rect x="10"  y="40" width="120" height="44" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.4"/><text x="70"  y="58" font-weight="bold">FILL_WATER</text><text x="70" y="75" fill="#5b6575">5 s</text>
+        <rect x="152" y="40" width="120" height="44" rx="6" fill="#fbf3e4" stroke="#8a5a00" stroke-width="1.4" stroke-dasharray="5 3"/><text x="212" y="58" font-weight="bold">PRE_WASH</text><text x="212" y="75" fill="#5b6575">10 s</text>
+        <rect x="294" y="40" width="120" height="44" rx="6" fill="#fbf3e4" stroke="#8a5a00" stroke-width="1.4" stroke-dasharray="5 3"/><text x="354" y="58" font-weight="bold">DRAIN_PRE</text><text x="354" y="75" fill="#5b6575">3 s</text>
+        <rect x="436" y="40" width="120" height="44" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.4"/><text x="496" y="58" font-weight="bold">HEAT_WATER</text><text x="496" y="75" fill="#5b6575">8 s</text>
+        <rect x="578" y="40" width="120" height="44" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.4"/><text x="638" y="58" font-weight="bold">MAIN_WASH</text><text x="638" y="75" fill="#5b6575">20 s</text>
+        <rect x="720" y="40" width="120" height="44" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.4"/><text x="780" y="58" font-weight="bold">DRAIN_MAIN</text><text x="780" y="75" fill="#5b6575">3 s</text>
+        <!-- row 2 -->
+        <rect x="10"  y="125" width="120" height="44" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.4"/><text x="70"  y="143" font-weight="bold">RINSE_FILL</text><text x="70" y="160" fill="#5b6575">5 s</text>
+        <rect x="152" y="125" width="120" height="44" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.4"/><text x="212" y="143" font-weight="bold">RINSE</text><text x="212" y="160" fill="#5b6575">10 s</text>
+        <rect x="294" y="125" width="120" height="44" rx="6" fill="#fbf3e4" stroke="#8a5a00" stroke-width="1.4" stroke-dasharray="5 3"/><text x="354" y="143" font-weight="bold" font-size="10">EXTRA_RINSE_CHECK</text><text x="354" y="160" fill="#5b6575">1 clock</text>
+        <rect x="436" y="125" width="120" height="44" rx="6" fill="#fbf3e4" stroke="#8a5a00" stroke-width="1.4" stroke-dasharray="5 3"/><text x="496" y="143" font-weight="bold">EXTRA_RINSE</text><text x="496" y="160" fill="#5b6575">10 s</text>
+        <rect x="578" y="125" width="120" height="44" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.4"/><text x="638" y="143" font-weight="bold">DRAIN_RINSE</text><text x="638" y="160" fill="#5b6575">3 s</text>
+        <rect x="720" y="125" width="120" height="44" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.4"/><text x="780" y="143" font-weight="bold">SPIN</text><text x="780" y="160" fill="#5b6575">see 2.6</text>
+        <rect x="862" y="125" width="120" height="44" rx="22" fill="#e6eef8" stroke="#1f5fa8" stroke-width="1.4"/><text x="922" y="143" font-weight="bold">COMPLETE</text><text x="922" y="160" fill="#5b6575">→ IDLE</text>
+      </g>
+      <g stroke="#1d2430" stroke-width="1.3" fill="none" marker-end="url(#a3)">
+        <path d="M130,62 L150,62"/>
+        <path d="M272,62 L292,62"/>
+        <path d="M414,62 L434,62"/>
+        <path d="M556,62 L576,62"/>
+        <path d="M698,62 L718,62"/>
+        <path d="M70,40 L70,16 L496,16 L496,38"/>
+        <path d="M780,84 L780,104 L70,104 L70,123"/>
+        <path d="M130,147 L150,147"/>
+        <path d="M272,147 L292,147"/>
+        <path d="M414,147 L434,147"/>
+        <path d="M556,147 L576,147"/>
+        <path d="M698,147 L718,147"/>
+        <path d="M840,147 L860,147"/>
+        <path d="M212,169 L212,194 L638,194 L638,171"/>
+      </g>
+      <g fill="#1d2430" font-size="11">
+        <text x="283" y="12" text-anchor="middle">prewash disabled</text>
+        <text x="425" y="210" text-anchor="middle">extra rinse disabled</text>
+      </g>
+    </svg>
+    <figcaption>Figure 3. Washing sub-states. Dashed boxes are optional and are skipped when prewash or extra rinse is disabled.</figcaption>
+  </figure>
+
+  <table>
+    <tr><th>Sub-state</th><th>Duration</th><th>Water valve</th><th>Heater</th><th>Motor</th><th>Drain</th><th>Next</th></tr>
+    <tr><td><code>FILL_WATER</code></td><td>5 s</td><td>on</td><td></td><td></td><td></td><td><code>PRE_WASH</code> if prewash, else <code>HEAT_WATER</code></td></tr>
+    <tr><td><code>PRE_WASH</code></td><td>10 s</td><td></td><td></td><td>on</td><td></td><td><code>DRAIN_PRE</code></td></tr>
+    <tr><td><code>DRAIN_PRE</code></td><td>3 s</td><td></td><td></td><td></td><td>on</td><td><code>HEAT_WATER</code></td></tr>
+    <tr><td><code>HEAT_WATER</code></td><td>8 s</td><td>on</td><td>on</td><td></td><td></td><td><code>MAIN_WASH</code></td></tr>
+    <tr><td><code>MAIN_WASH</code></td><td>20 s</td><td></td><td>on</td><td>on</td><td></td><td><code>DRAIN_MAIN</code></td></tr>
+    <tr><td><code>DRAIN_MAIN</code></td><td>3 s</td><td></td><td></td><td></td><td>on</td><td><code>RINSE_FILL</code></td></tr>
+    <tr><td><code>RINSE_FILL</code></td><td>5 s</td><td>on</td><td></td><td></td><td></td><td><code>RINSE</code></td></tr>
+    <tr><td><code>RINSE</code></td><td>10 s</td><td></td><td></td><td>on</td><td></td><td><code>EXTRA_RINSE_CHECK</code> if extra rinse, else <code>DRAIN_RINSE</code></td></tr>
+    <tr><td><code>EXTRA_RINSE_CHECK</code></td><td>1 clock</td><td>pulse</td><td></td><td></td><td></td><td><code>EXTRA_RINSE</code></td></tr>
+    <tr><td><code>EXTRA_RINSE</code></td><td>10 s</td><td></td><td></td><td>on</td><td></td><td><code>DRAIN_RINSE</code></td></tr>
+    <tr><td><code>DRAIN_RINSE</code></td><td>3 s</td><td></td><td></td><td></td><td>on</td><td><code>SPIN</code></td></tr>
+    <tr><td><code>SPIN</code></td><td>variable</td><td></td><td></td><td>via decoder</td><td>on</td><td><code>COMPLETE</code></td></tr>
+    <tr><td><code>COMPLETE</code></td><td>1 clock</td><td></td><td></td><td></td><td></td><td>main FSM returns to <code>IDLE</code></td></tr>
+  </table>
+  <p>Without options the timed phases add up to 54 s before the spin. Prewash adds 13 s and extra rinse adds 10 s.</p>
+  <p>When the cycle ends, the main FSM leaves <code>WASHING</code> on the next clock edge. In <code>IDLE</code> the signal handler switches every actuator off and clears <code>door_lock</code>, so the door unlocks as soon as the cycle is complete.</p>
+
+
+  <p><b>Real cycle length per program.</b> Figure 4 shows how long each program actually runs, measured in a GHDL simulation of the design (see chapter 4). The bars start when the main FSM enters <code>WASHING</code> and end at <code>COMPLETE</code>.</p>
+  <figure>
+    <svg viewBox="0 0 1000 314" xmlns="http://www.w3.org/2000/svg" font-family="Liberation Sans, Arial, sans-serif" font-size="12">
+      <line x1="190.0" y1="32" x2="190.0" y2="280" stroke="#d5dbe4"/>
+      <text x="190.0" y="26" text-anchor="middle" fill="#5b6575" font-size="11">0 s</text>
+      <line x1="267.8" y1="32" x2="267.8" y2="280" stroke="#d5dbe4"/>
+      <text x="267.8" y="26" text-anchor="middle" fill="#5b6575" font-size="11">10 s</text>
+      <line x1="345.6" y1="32" x2="345.6" y2="280" stroke="#d5dbe4"/>
+      <text x="345.6" y="26" text-anchor="middle" fill="#5b6575" font-size="11">20 s</text>
+      <line x1="423.3" y1="32" x2="423.3" y2="280" stroke="#d5dbe4"/>
+      <text x="423.3" y="26" text-anchor="middle" fill="#5b6575" font-size="11">30 s</text>
+      <line x1="501.1" y1="32" x2="501.1" y2="280" stroke="#d5dbe4"/>
+      <text x="501.1" y="26" text-anchor="middle" fill="#5b6575" font-size="11">40 s</text>
+      <line x1="578.9" y1="32" x2="578.9" y2="280" stroke="#d5dbe4"/>
+      <text x="578.9" y="26" text-anchor="middle" fill="#5b6575" font-size="11">50 s</text>
+      <line x1="656.7" y1="32" x2="656.7" y2="280" stroke="#d5dbe4"/>
+      <text x="656.7" y="26" text-anchor="middle" fill="#5b6575" font-size="11">60 s</text>
+      <line x1="734.4" y1="32" x2="734.4" y2="280" stroke="#d5dbe4"/>
+      <text x="734.4" y="26" text-anchor="middle" fill="#5b6575" font-size="11">70 s</text>
+      <line x1="812.2" y1="32" x2="812.2" y2="280" stroke="#d5dbe4"/>
+      <text x="812.2" y="26" text-anchor="middle" fill="#5b6575" font-size="11">80 s</text>
+      <line x1="890.0" y1="32" x2="890.0" y2="280" stroke="#d5dbe4"/>
+      <text x="890.0" y="26" text-anchor="middle" fill="#5b6575" font-size="11">90 s</text>
+      <text x="10" y="58" font-weight="bold">Quick Wash</text>
+      <text x="10" y="72" fill="#5b6575" font-size="10.5">auto 000</text>
+      <rect x="190.0" y="46" width="39.7" height="26" fill="#9cc3ea" stroke="#fff" stroke-width="1"/>
+      <text x="209.8" y="63" text-anchor="middle" font-size="10" fill="#1d2430">FILL</text>
+      <rect x="229.7" y="46" width="63.0" height="26" fill="#e58a4e" stroke="#fff" stroke-width="1"/>
+      <text x="261.2" y="63" text-anchor="middle" font-size="10" fill="#fff">HEAT</text>
+      <rect x="292.7" y="46" width="156.3" height="26" fill="#1f5fa8" stroke="#fff" stroke-width="1"/>
+      <text x="370.8" y="63" text-anchor="middle" font-size="10" fill="#fff">MAIN_WASH</text>
+      <rect x="449.0" y="46" width="24.1" height="26" fill="#a9b4c2" stroke="#fff" stroke-width="1"/>
+      <text x="461.1" y="63" text-anchor="middle" font-size="10" fill="#1d2430">DM</text>
+      <rect x="473.1" y="46" width="39.7" height="26" fill="#9cc3ea" stroke="#fff" stroke-width="1"/>
+      <text x="492.9" y="63" text-anchor="middle" font-size="10" fill="#1d2430">RF</text>
+      <rect x="512.8" y="46" width="78.6" height="26" fill="#1f5fa8" stroke="#fff" stroke-width="1"/>
+      <text x="552.1" y="63" text-anchor="middle" font-size="10" fill="#fff">RINSE</text>
+      <rect x="591.3" y="46" width="24.1" height="26" fill="#a9b4c2" stroke="#fff" stroke-width="1"/>
+      <text x="603.4" y="63" text-anchor="middle" font-size="10" fill="#1d2430">DR</text>
+      <rect x="615.4" y="46" width="65.3" height="26" fill="#6a4c9c" stroke="#fff" stroke-width="1"/>
+      <text x="648.1" y="63" text-anchor="middle" font-size="10" fill="#fff">SPIN</text>
+      <text x="686.8" y="63" font-size="11" font-weight="bold">63 s</text>
+      <text x="10" y="98" font-weight="bold">Shirts</text>
+      <text x="10" y="112" fill="#5b6575" font-size="10.5">auto 001</text>
+      <rect x="190.0" y="86" width="39.7" height="26" fill="#9cc3ea" stroke="#fff" stroke-width="1"/>
+      <text x="209.8" y="103" text-anchor="middle" font-size="10" fill="#1d2430">FILL</text>
+      <rect x="229.7" y="86" width="63.0" height="26" fill="#e58a4e" stroke="#fff" stroke-width="1"/>
+      <text x="261.2" y="103" text-anchor="middle" font-size="10" fill="#fff">HEAT</text>
+      <rect x="292.7" y="86" width="156.3" height="26" fill="#1f5fa8" stroke="#fff" stroke-width="1"/>
+      <text x="370.8" y="103" text-anchor="middle" font-size="10" fill="#fff">MAIN_WASH</text>
+      <rect x="449.0" y="86" width="24.1" height="26" fill="#a9b4c2" stroke="#fff" stroke-width="1"/>
+      <text x="461.1" y="103" text-anchor="middle" font-size="10" fill="#1d2430">DM</text>
+      <rect x="473.1" y="86" width="39.7" height="26" fill="#9cc3ea" stroke="#fff" stroke-width="1"/>
+      <text x="492.9" y="103" text-anchor="middle" font-size="10" fill="#1d2430">RF</text>
+      <rect x="512.8" y="86" width="78.6" height="26" fill="#1f5fa8" stroke="#fff" stroke-width="1"/>
+      <text x="552.1" y="103" text-anchor="middle" font-size="10" fill="#fff">RINSE</text>
+      <rect x="591.3" y="86" width="24.1" height="26" fill="#a9b4c2" stroke="#fff" stroke-width="1"/>
+      <text x="603.4" y="103" text-anchor="middle" font-size="10" fill="#1d2430">DR</text>
+      <rect x="615.4" y="86" width="65.3" height="26" fill="#6a4c9c" stroke="#fff" stroke-width="1"/>
+      <text x="648.1" y="103" text-anchor="middle" font-size="10" fill="#fff">SPIN</text>
+      <text x="686.8" y="103" font-size="11" font-weight="bold">63 s</text>
+      <text x="10" y="138" font-weight="bold">Dark Colors</text>
+      <text x="10" y="152" fill="#5b6575" font-size="10.5">auto 010 · extra rinse</text>
+      <rect x="190.0" y="126" width="39.7" height="26" fill="#9cc3ea" stroke="#fff" stroke-width="1"/>
+      <text x="209.8" y="143" text-anchor="middle" font-size="10" fill="#1d2430">FILL</text>
+      <rect x="229.7" y="126" width="63.0" height="26" fill="#e58a4e" stroke="#fff" stroke-width="1"/>
+      <text x="261.2" y="143" text-anchor="middle" font-size="10" fill="#fff">HEAT</text>
+      <rect x="292.7" y="126" width="156.3" height="26" fill="#1f5fa8" stroke="#fff" stroke-width="1"/>
+      <text x="370.8" y="143" text-anchor="middle" font-size="10" fill="#fff">MAIN_WASH</text>
+      <rect x="449.0" y="126" width="24.1" height="26" fill="#a9b4c2" stroke="#fff" stroke-width="1"/>
+      <text x="461.1" y="143" text-anchor="middle" font-size="10" fill="#1d2430">DM</text>
+      <rect x="473.1" y="126" width="39.7" height="26" fill="#9cc3ea" stroke="#fff" stroke-width="1"/>
+      <text x="492.9" y="143" text-anchor="middle" font-size="10" fill="#1d2430">RF</text>
+      <rect x="512.8" y="126" width="78.6" height="26" fill="#1f5fa8" stroke="#fff" stroke-width="1"/>
+      <text x="552.1" y="143" text-anchor="middle" font-size="10" fill="#fff">RINSE</text>
+      <rect x="591.3" y="126" width="0.8" height="26" fill="#9cc3ea" stroke="#8a5a00" stroke-width="1.6" stroke-dasharray="3 2"/>
+      <rect x="592.1" y="126" width="78.6" height="26" fill="#1f5fa8" stroke="#8a5a00" stroke-width="1.6" stroke-dasharray="3 2"/>
+      <text x="631.4" y="143" text-anchor="middle" font-size="10" fill="#fff">X_RINSE</text>
+      <rect x="670.7" y="126" width="24.1" height="26" fill="#a9b4c2" stroke="#fff" stroke-width="1"/>
+      <text x="682.7" y="143" text-anchor="middle" font-size="10" fill="#1d2430">DR</text>
+      <rect x="694.8" y="126" width="65.3" height="26" fill="#6a4c9c" stroke="#fff" stroke-width="1"/>
+      <text x="727.4" y="143" text-anchor="middle" font-size="10" fill="#fff">SPIN</text>
+      <text x="766.1" y="143" font-size="11" font-weight="bold">73 s</text>
+      <text x="10" y="178" font-weight="bold">Dirty Laundry</text>
+      <text x="10" y="192" fill="#5b6575" font-size="10.5">auto 011 · prewash</text>
+      <rect x="190.0" y="166" width="39.7" height="26" fill="#9cc3ea" stroke="#fff" stroke-width="1"/>
+      <text x="209.8" y="183" text-anchor="middle" font-size="10" fill="#1d2430">FILL</text>
+      <rect x="229.7" y="166" width="78.6" height="26" fill="#1f5fa8" stroke="#8a5a00" stroke-width="1.6" stroke-dasharray="3 2"/>
+      <text x="268.9" y="183" text-anchor="middle" font-size="10" fill="#fff">PRE</text>
+      <rect x="308.2" y="166" width="24.1" height="26" fill="#a9b4c2" stroke="#8a5a00" stroke-width="1.6" stroke-dasharray="3 2"/>
+      <text x="320.3" y="183" text-anchor="middle" font-size="10" fill="#1d2430">DP</text>
+      <rect x="332.3" y="166" width="63.0" height="26" fill="#e58a4e" stroke="#fff" stroke-width="1"/>
+      <text x="363.8" y="183" text-anchor="middle" font-size="10" fill="#fff">HEAT</text>
+      <rect x="395.3" y="166" width="156.3" height="26" fill="#1f5fa8" stroke="#fff" stroke-width="1"/>
+      <text x="473.5" y="183" text-anchor="middle" font-size="10" fill="#fff">MAIN_WASH</text>
+      <rect x="551.7" y="166" width="24.1" height="26" fill="#a9b4c2" stroke="#fff" stroke-width="1"/>
+      <text x="563.7" y="183" text-anchor="middle" font-size="10" fill="#1d2430">DM</text>
+      <rect x="575.8" y="166" width="39.7" height="26" fill="#9cc3ea" stroke="#fff" stroke-width="1"/>
+      <text x="595.6" y="183" text-anchor="middle" font-size="10" fill="#1d2430">RF</text>
+      <rect x="615.4" y="166" width="78.6" height="26" fill="#1f5fa8" stroke="#fff" stroke-width="1"/>
+      <text x="654.7" y="183" text-anchor="middle" font-size="10" fill="#fff">RINSE</text>
+      <rect x="694.0" y="166" width="24.1" height="26" fill="#a9b4c2" stroke="#fff" stroke-width="1"/>
+      <text x="706.1" y="183" text-anchor="middle" font-size="10" fill="#1d2430">DR</text>
+      <rect x="718.1" y="166" width="65.3" height="26" fill="#6a4c9c" stroke="#fff" stroke-width="1"/>
+      <text x="750.8" y="183" text-anchor="middle" font-size="10" fill="#fff">SPIN</text>
+      <text x="789.4" y="183" font-size="11" font-weight="bold">76 s</text>
+      <text x="10" y="218" font-weight="bold">Antiallergenic</text>
+      <text x="10" y="232" fill="#5b6575" font-size="10.5">auto 100 · extra rinse</text>
+      <rect x="190.0" y="206" width="39.7" height="26" fill="#9cc3ea" stroke="#fff" stroke-width="1"/>
+      <text x="209.8" y="223" text-anchor="middle" font-size="10" fill="#1d2430">FILL</text>
+      <rect x="229.7" y="206" width="63.0" height="26" fill="#e58a4e" stroke="#fff" stroke-width="1"/>
+      <text x="261.2" y="223" text-anchor="middle" font-size="10" fill="#fff">HEAT</text>
+      <rect x="292.7" y="206" width="156.3" height="26" fill="#1f5fa8" stroke="#fff" stroke-width="1"/>
+      <text x="370.8" y="223" text-anchor="middle" font-size="10" fill="#fff">MAIN_WASH</text>
+      <rect x="449.0" y="206" width="24.1" height="26" fill="#a9b4c2" stroke="#fff" stroke-width="1"/>
+      <text x="461.1" y="223" text-anchor="middle" font-size="10" fill="#1d2430">DM</text>
+      <rect x="473.1" y="206" width="39.7" height="26" fill="#9cc3ea" stroke="#fff" stroke-width="1"/>
+      <text x="492.9" y="223" text-anchor="middle" font-size="10" fill="#1d2430">RF</text>
+      <rect x="512.8" y="206" width="78.6" height="26" fill="#1f5fa8" stroke="#fff" stroke-width="1"/>
+      <text x="552.1" y="223" text-anchor="middle" font-size="10" fill="#fff">RINSE</text>
+      <rect x="591.3" y="206" width="0.8" height="26" fill="#9cc3ea" stroke="#8a5a00" stroke-width="1.6" stroke-dasharray="3 2"/>
+      <rect x="592.1" y="206" width="78.6" height="26" fill="#1f5fa8" stroke="#8a5a00" stroke-width="1.6" stroke-dasharray="3 2"/>
+      <text x="631.4" y="223" text-anchor="middle" font-size="10" fill="#fff">X_RINSE</text>
+      <rect x="670.7" y="206" width="24.1" height="26" fill="#a9b4c2" stroke="#fff" stroke-width="1"/>
+      <text x="682.7" y="223" text-anchor="middle" font-size="10" fill="#1d2430">DR</text>
+      <rect x="694.8" y="206" width="65.3" height="26" fill="#6a4c9c" stroke="#fff" stroke-width="1"/>
+      <text x="727.4" y="223" text-anchor="middle" font-size="10" fill="#fff">SPIN</text>
+      <text x="766.1" y="223" font-size="11" font-weight="bold">73 s</text>
+      <text x="10" y="258" font-weight="bold">Manual, all options</text>
+      <text x="10" y="272" fill="#5b6575" font-size="10.5">prewash + extra rinse</text>
+      <rect x="190.0" y="246" width="39.7" height="26" fill="#9cc3ea" stroke="#fff" stroke-width="1"/>
+      <text x="209.8" y="263" text-anchor="middle" font-size="10" fill="#1d2430">FILL</text>
+      <rect x="229.7" y="246" width="78.6" height="26" fill="#1f5fa8" stroke="#8a5a00" stroke-width="1.6" stroke-dasharray="3 2"/>
+      <text x="268.9" y="263" text-anchor="middle" font-size="10" fill="#fff">PRE</text>
+      <rect x="308.2" y="246" width="24.1" height="26" fill="#a9b4c2" stroke="#8a5a00" stroke-width="1.6" stroke-dasharray="3 2"/>
+      <text x="320.3" y="263" text-anchor="middle" font-size="10" fill="#1d2430">DP</text>
+      <rect x="332.3" y="246" width="63.0" height="26" fill="#e58a4e" stroke="#fff" stroke-width="1"/>
+      <text x="363.8" y="263" text-anchor="middle" font-size="10" fill="#fff">HEAT</text>
+      <rect x="395.3" y="246" width="156.3" height="26" fill="#1f5fa8" stroke="#fff" stroke-width="1"/>
+      <text x="473.5" y="263" text-anchor="middle" font-size="10" fill="#fff">MAIN_WASH</text>
+      <rect x="551.7" y="246" width="24.1" height="26" fill="#a9b4c2" stroke="#fff" stroke-width="1"/>
+      <text x="563.7" y="263" text-anchor="middle" font-size="10" fill="#1d2430">DM</text>
+      <rect x="575.8" y="246" width="39.7" height="26" fill="#9cc3ea" stroke="#fff" stroke-width="1"/>
+      <text x="595.6" y="263" text-anchor="middle" font-size="10" fill="#1d2430">RF</text>
+      <rect x="615.4" y="246" width="78.6" height="26" fill="#1f5fa8" stroke="#fff" stroke-width="1"/>
+      <text x="654.7" y="263" text-anchor="middle" font-size="10" fill="#fff">RINSE</text>
+      <rect x="694.0" y="246" width="0.8" height="26" fill="#9cc3ea" stroke="#8a5a00" stroke-width="1.6" stroke-dasharray="3 2"/>
+      <rect x="694.8" y="246" width="78.6" height="26" fill="#1f5fa8" stroke="#8a5a00" stroke-width="1.6" stroke-dasharray="3 2"/>
+      <text x="734.1" y="263" text-anchor="middle" font-size="10" fill="#fff">X_RINSE</text>
+      <rect x="773.3" y="246" width="24.1" height="26" fill="#a9b4c2" stroke="#fff" stroke-width="1"/>
+      <text x="785.4" y="263" text-anchor="middle" font-size="10" fill="#1d2430">DR</text>
+      <rect x="797.4" y="246" width="65.3" height="26" fill="#6a4c9c" stroke="#fff" stroke-width="1"/>
+      <text x="830.1" y="263" text-anchor="middle" font-size="10" fill="#fff">SPIN</text>
+      <text x="868.8" y="263" font-size="11" font-weight="bold">86 s</text>
+      <rect x="190" y="292" width="14" height="12" fill="#9cc3ea"/><text x="209" y="302" font-size="11">fill (water valve)</text>
+      <rect x="331.6" y="292" width="14" height="12" fill="#e58a4e"/><text x="350.6" y="302" font-size="11">heat (heater + valve)</text>
+      <rect x="491.80000000000007" y="292" width="14" height="12" fill="#1f5fa8"/><text x="510.80000000000007" y="302" font-size="11">wash / rinse (motor)</text>
+      <rect x="645.8000000000001" y="292" width="14" height="12" fill="#a9b4c2"/><text x="664.8000000000001" y="302" font-size="11">drain</text>
+      <rect x="706.8000000000001" y="292" width="14" height="12" fill="#6a4c9c"/><text x="725.8000000000001" y="302" font-size="11">spin</text>
+      <rect x="761.6" y="292" width="14" height="12" fill="#fff" stroke="#8a5a00" stroke-dasharray="3 2" stroke-width="1.6"/><text x="780.6" y="302" font-size="11">optional phase</text>
+      </svg>
+    <figcaption>Figure 4. Measured cycle of every program, from a simulation of the design. Spin shown for the first cycle after reset, when the countdown is at 0 (see 2.6).</figcaption>
+  </figure>
+  <p>Quick Wash and Shirts take exactly the same time: the temperature changes the estimate from <code>calculate_time</code>, but not the real heating time, which is a fixed 8 s. Only the two options change the sequence: prewash adds 13 s and extra rinse 10 s.</p>
+  <h3>2.6 Spin sequence</h3>
+  <p>The spin uses a 2-bit <code>spin_phase</code> register. Every 2 seconds the signal handler checks whether the phase may advance. Phases 1 to 3 advance on the remaining program time, so the drum slows down as the end of the cycle approaches. The <code>spin_decoder_module</code> turns the phase into four control bits.</p>
+  <table>
+    <tr><th><code>spin_phase</code></th><th>Meaning</th><th>Advances when</th><th><code>spin_outputs</code></th><th>Decoded action</th></tr>
+    <tr><td><code>00</code></td><td>Start</td><td>after 2 s</td><td><code>0001</code></td><td>drain on, motor off</td></tr>
+    <tr><td><code>01</code></td><td>Full speed</td><td>remaining time &lt; 60 s</td><td><code>0011</code></td><td>drain on, motor on at full speed</td></tr>
+    <tr><td><code>10</code></td><td>Medium speed</td><td>remaining time &lt; 30 s</td><td><code>0101</code></td><td>drain on, motor at medium speed</td></tr>
+    <tr><td><code>11</code></td><td>Slowing down</td><td>remaining time ≤ 1 s, then <code>COMPLETE</code></td><td><code>0100</code></td><td>drain off, motor slowing down</td></tr>
+  </table>
+  <p>Bit 0 of <code>spin_outputs</code> is the drain valve and bit 1 is the motor. Bits 2 and 3 encode the reduced speeds.</p>
+  <p>Because phases 1 to 3 wait on <code>remaining_time</code>, the length of the spin depends on the countdown. When the countdown is already 0, every check passes at once and the four phases take about 2 s each. When it is still running, the spin stretches until the remaining time is used up, as Figure 5 shows.</p>
+  <figure>
+    <svg viewBox="0 0 1000 246" xmlns="http://www.w3.org/2000/svg" font-family="Liberation Sans, Arial, sans-serif" font-size="12">
+      <text x="150.0" y="14" text-anchor="middle" font-size="10" fill="#5b6575">0 s</text>
+      <line x1="150.0" y1="18" x2="150.0" y2="300" stroke="#d5dbe4" stroke-width="0.7"/>
+      <text x="218.3" y="14" text-anchor="middle" font-size="10" fill="#5b6575">5 s</text>
+      <line x1="218.3" y1="18" x2="218.3" y2="300" stroke="#d5dbe4" stroke-width="0.7"/>
+      <text x="286.7" y="14" text-anchor="middle" font-size="10" fill="#5b6575">10 s</text>
+      <line x1="286.7" y1="18" x2="286.7" y2="300" stroke="#d5dbe4" stroke-width="0.7"/>
+      <text x="355.0" y="14" text-anchor="middle" font-size="10" fill="#5b6575">15 s</text>
+      <line x1="355.0" y1="18" x2="355.0" y2="300" stroke="#d5dbe4" stroke-width="0.7"/>
+      <text x="423.3" y="14" text-anchor="middle" font-size="10" fill="#5b6575">20 s</text>
+      <line x1="423.3" y1="18" x2="423.3" y2="300" stroke="#d5dbe4" stroke-width="0.7"/>
+      <text x="491.7" y="14" text-anchor="middle" font-size="10" fill="#5b6575">25 s</text>
+      <line x1="491.7" y1="18" x2="491.7" y2="300" stroke="#d5dbe4" stroke-width="0.7"/>
+      <text x="560.0" y="14" text-anchor="middle" font-size="10" fill="#5b6575">30 s</text>
+      <line x1="560.0" y1="18" x2="560.0" y2="300" stroke="#d5dbe4" stroke-width="0.7"/>
+      <text x="628.3" y="14" text-anchor="middle" font-size="10" fill="#5b6575">35 s</text>
+      <line x1="628.3" y1="18" x2="628.3" y2="300" stroke="#d5dbe4" stroke-width="0.7"/>
+      <text x="696.7" y="14" text-anchor="middle" font-size="10" fill="#5b6575">40 s</text>
+      <line x1="696.7" y1="18" x2="696.7" y2="300" stroke="#d5dbe4" stroke-width="0.7"/>
+      <text x="765.0" y="14" text-anchor="middle" font-size="10" fill="#5b6575">45 s</text>
+      <line x1="765.0" y1="18" x2="765.0" y2="300" stroke="#d5dbe4" stroke-width="0.7"/>
+      <text x="833.3" y="14" text-anchor="middle" font-size="10" fill="#5b6575">50 s</text>
+      <line x1="833.3" y1="18" x2="833.3" y2="300" stroke="#d5dbe4" stroke-width="0.7"/>
+      <text x="901.7" y="14" text-anchor="middle" font-size="10" fill="#5b6575">55 s</text>
+      <line x1="901.7" y1="18" x2="901.7" y2="300" stroke="#d5dbe4" stroke-width="0.7"/>
+      <text x="970.0" y="14" text-anchor="middle" font-size="10" fill="#5b6575">60 s</text>
+      <line x1="970.0" y1="18" x2="970.0" y2="300" stroke="#d5dbe4" stroke-width="0.7"/>
+      <text x="10" y="44" font-weight="bold">Countdown running (remaining_time = 53 s when the spin starts)</text>
+      <text x="140" y="68" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="11">spin_phase</text>
+      <rect x="150.0" y="52" width="28.7" height="24" fill="#d9d2e9" stroke="#fff"/>
+      <text x="164.3" y="68" text-anchor="middle" font-size="10.5" fill="#1d2430">00</text>
+      <rect x="178.7" y="52" width="28.7" height="24" fill="#a48fcc" stroke="#fff"/>
+      <text x="193.0" y="68" text-anchor="middle" font-size="10.5" fill="#fff">01</text>
+      <rect x="207.4" y="52" width="287.0" height="24" fill="#7f63b2" stroke="#fff"/>
+      <text x="350.9" y="68" text-anchor="middle" font-size="10.5" fill="#fff">10 medium · 0101</text>
+      <rect x="494.4" y="52" width="401.8" height="24" fill="#5a3f8c" stroke="#fff"/>
+      <text x="695.3" y="68" text-anchor="middle" font-size="10.5" fill="#fff">11 slowing · 0100</text>
+      <text x="901.2" y="68" font-size="10.5" fill="#2e8b57" font-weight="bold">COMPLETE</text>
+      <rect x="150" y="86" width="820" height="80" fill="#f3f6fa"/>
+      <text x="140" y="130" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="11">remaining_time</text>
+      <line x1="150" y1="91.0" x2="970" y2="91.0" stroke="#6a4c9c" stroke-dasharray="4 3" stroke-width="0.9"/><text x="966" y="88.0" text-anchor="end" font-size="9.5" fill="#6a4c9c">&lt; 60 s</text>
+      <line x1="150" y1="128.5" x2="970" y2="128.5" stroke="#6a4c9c" stroke-dasharray="4 3" stroke-width="0.9"/><text x="966" y="125.5" text-anchor="end" font-size="9.5" fill="#6a4c9c">&lt; 30 s</text>
+      <line x1="150" y1="164.8" x2="970" y2="164.8" stroke="#6a4c9c" stroke-dasharray="4 3" stroke-width="0.9"/><text x="966" y="161.8" text-anchor="end" font-size="9.5" fill="#6a4c9c">≤ 1 s</text>
+      <polyline points="150.0,99.8 151.4,99.8 152.7,99.8 154.1,99.8 155.5,99.8 156.8,99.8 158.2,99.8 159.6,99.8 160.9,99.8 162.3,99.8 163.7,101.0 165.0,101.0 166.4,101.0 167.8,101.0 169.1,101.0 170.5,101.0 171.9,101.0 173.2,101.0 174.6,101.0 176.0,101.0 177.3,102.2 178.7,102.2 180.1,102.2 181.4,102.2 182.8,102.2 184.2,102.2 185.5,102.2 186.9,102.2 188.3,102.2 189.6,102.2 191.0,102.2 192.4,103.5 193.7,103.5 195.1,103.5 196.5,103.5 197.8,103.5 199.2,103.5 200.6,103.5 201.9,103.5 203.3,103.5 204.7,103.5 206.0,104.8 207.4,104.8 208.8,104.8 210.1,104.8 211.5,104.8 212.9,104.8 214.2,104.8 215.6,104.8 217.0,104.8 218.3,104.8 219.7,104.8 221.1,106.0 222.4,106.0 223.8,106.0 225.2,106.0 226.5,106.0 227.9,106.0 229.3,106.0 230.6,106.0 232.0,106.0 233.4,106.0 234.7,107.2 236.1,107.2 237.5,107.2 238.8,107.2 240.2,107.2 241.6,107.2 242.9,107.2 244.3,107.2 245.7,107.2 247.0,107.2 248.4,107.2 249.8,108.5 251.1,108.5 252.5,108.5 253.9,108.5 255.2,108.5 256.6,108.5 258.0,108.5 259.3,108.5 260.7,108.5 262.1,108.5 263.4,109.8 264.8,109.8 266.2,109.8 267.5,109.8 268.9,109.8 270.3,109.8 271.6,109.8 273.0,109.8 274.4,109.8 275.7,109.8 277.1,109.8 278.5,111.0 279.8,111.0 281.2,111.0 282.6,111.0 283.9,111.0 285.3,111.0 286.7,111.0 288.0,111.0 289.4,111.0 290.8,111.0 292.1,112.2 293.5,112.2 294.9,112.2 296.2,112.2 297.6,112.2 299.0,112.2 300.3,112.2 301.7,112.2 303.1,112.2 304.4,112.2 305.8,112.2 307.2,113.5 308.5,113.5 309.9,113.5 311.3,113.5 312.6,113.5 314.0,113.5 315.4,113.5 316.7,113.5 318.1,113.5 319.5,113.5 320.8,114.8 322.2,114.8 323.6,114.8 324.9,114.8 326.3,114.8 327.7,114.8 329.0,114.8 330.4,114.8 331.8,114.8 333.1,114.8 334.5,114.8 335.9,116.0 337.2,116.0 338.6,116.0 340.0,116.0 341.3,116.0 342.7,116.0 344.1,116.0 345.4,116.0 346.8,116.0 348.2,116.0 349.5,117.2 350.9,117.2 352.3,117.2 353.6,117.2 355.0,117.2 356.4,117.2 357.7,117.2 359.1,117.2 360.5,117.2 361.8,117.2 363.2,117.2 364.6,118.5 365.9,118.5 367.3,118.5 368.7,118.5 370.0,118.5 371.4,118.5 372.8,118.5 374.1,118.5 375.5,118.5 376.9,118.5 378.2,119.8 379.6,119.8 381.0,119.8 382.3,119.8 383.7,119.8 385.1,119.8 386.4,119.8 387.8,119.8 389.2,119.8 390.5,119.8 391.9,119.8 393.3,121.0 394.6,121.0 396.0,121.0 397.4,121.0 398.7,121.0 400.1,121.0 401.5,121.0 402.8,121.0 404.2,121.0 405.6,121.0 406.9,122.2 408.3,122.2 409.7,122.2 411.0,122.2 412.4,122.2 413.8,122.2 415.1,122.2 416.5,122.2 417.9,122.2 419.2,122.2 420.6,122.2 422.0,123.5 423.3,123.5 424.7,123.5 426.1,123.5 427.4,123.5 428.8,123.5 430.2,123.5 431.5,123.5 432.9,123.5 434.3,123.5 435.6,124.8 437.0,124.8 438.4,124.8 439.7,124.8 441.1,124.8 442.5,124.8 443.8,124.8 445.2,124.8 446.6,124.8 447.9,124.8 449.3,124.8 450.7,126.0 452.0,126.0 453.4,126.0 454.8,126.0 456.1,126.0 457.5,126.0 458.9,126.0 460.2,126.0 461.6,126.0 463.0,126.0 464.3,127.2 465.7,127.2 467.1,127.2 468.4,127.2 469.8,127.2 471.2,127.2 472.5,127.2 473.9,127.2 475.3,127.2 476.6,127.2 478.0,127.2 479.4,128.5 480.7,128.5 482.1,128.5 483.5,128.5 484.8,128.5 486.2,128.5 487.6,128.5 488.9,128.5 490.3,128.5 491.7,128.5 493.0,129.8 494.4,129.8 495.8,129.8 497.1,129.8 498.5,129.8 499.9,129.8 501.2,129.8 502.6,129.8 504.0,129.8 505.3,129.8 506.7,129.8 508.1,131.0 509.4,131.0 510.8,131.0 512.2,131.0 513.5,131.0 514.9,131.0 516.3,131.0 517.6,131.0 519.0,131.0 520.4,131.0 521.7,132.2 523.1,132.2 524.5,132.2 525.8,132.2 527.2,132.2 528.6,132.2 529.9,132.2 531.3,132.2 532.7,132.2 534.0,132.2 535.4,132.2 536.8,133.5 538.1,133.5 539.5,133.5 540.9,133.5 542.2,133.5 543.6,133.5 545.0,133.5 546.3,133.5 547.7,133.5 549.1,133.5 550.4,134.8 551.8,134.8 553.2,134.8 554.5,134.8 555.9,134.8 557.3,134.8 558.6,134.8 560.0,134.8 561.4,134.8 562.7,134.8 564.1,134.8 565.5,136.0 566.8,136.0 568.2,136.0 569.6,136.0 570.9,136.0 572.3,136.0 573.7,136.0 575.0,136.0 576.4,136.0 577.8,136.0 579.1,137.2 580.5,137.2 581.9,137.2 583.2,137.2 584.6,137.2 586.0,137.2 587.3,137.2 588.7,137.2 590.1,137.2 591.4,137.2 592.8,137.2 594.2,138.5 595.5,138.5 596.9,138.5 598.3,138.5 599.6,138.5 601.0,138.5 602.4,138.5 603.7,138.5 605.1,138.5 606.5,138.5 607.8,139.8 609.2,139.8 610.6,139.8 611.9,139.8 613.3,139.8 614.7,139.8 616.0,139.8 617.4,139.8 618.8,139.8 620.1,139.8 621.5,139.8 622.9,141.0 624.2,141.0 625.6,141.0 627.0,141.0 628.3,141.0 629.7,141.0 631.1,141.0 632.4,141.0 633.8,141.0 635.2,141.0 636.5,142.2 637.9,142.2 639.3,142.2 640.6,142.2 642.0,142.2 643.4,142.2 644.7,142.2 646.1,142.2 647.5,142.2 648.8,142.2 650.2,142.2 651.6,143.5 652.9,143.5 654.3,143.5 655.7,143.5 657.0,143.5 658.4,143.5 659.8,143.5 661.1,143.5 662.5,143.5 663.9,143.5 665.2,144.8 666.6,144.8 668.0,144.8 669.3,144.8 670.7,144.8 672.1,144.8 673.4,144.8 674.8,144.8 676.2,144.8 677.5,144.8 678.9,144.8 680.3,146.0 681.6,146.0 683.0,146.0 684.4,146.0 685.7,146.0 687.1,146.0 688.5,146.0 689.8,146.0 691.2,146.0 692.6,146.0 693.9,147.2 695.3,147.2 696.7,147.2 698.0,147.2 699.4,147.2 700.8,147.2 702.1,147.2 703.5,147.2 704.9,147.2 706.2,147.2 707.6,147.2 709.0,148.5 710.3,148.5 711.7,148.5 713.1,148.5 714.4,148.5 715.8,148.5 717.2,148.5 718.5,148.5 719.9,148.5 721.3,148.5 722.6,149.8 724.0,149.8 725.4,149.8 726.7,149.8 728.1,149.8 729.5,149.8 730.8,149.8 732.2,149.8 733.6,149.8 734.9,149.8 736.3,149.8 737.7,151.0 739.0,151.0 740.4,151.0 741.8,151.0 743.1,151.0 744.5,151.0 745.9,151.0 747.2,151.0 748.6,151.0 750.0,151.0 751.3,152.2 752.7,152.2 754.1,152.2 755.4,152.2 756.8,152.2 758.2,152.2 759.5,152.2 760.9,152.2 762.3,152.2 763.6,152.2 765.0,152.2 766.4,153.5 767.7,153.5 769.1,153.5 770.5,153.5 771.8,153.5 773.2,153.5 774.6,153.5 775.9,153.5 777.3,153.5 778.7,153.5 780.0,154.8 781.4,154.8 782.8,154.8 784.1,154.8 785.5,154.8 786.9,154.8 788.2,154.8 789.6,154.8 791.0,154.8 792.3,154.8 793.7,154.8 795.1,156.0 796.4,156.0 797.8,156.0 799.2,156.0 800.5,156.0 801.9,156.0 803.3,156.0 804.6,156.0 806.0,156.0 807.4,156.0 808.7,157.2 810.1,157.2 811.5,157.2 812.8,157.2 814.2,157.2 815.6,157.2 816.9,157.2 818.3,157.2 819.7,157.2 821.0,157.2 822.4,157.2 823.8,158.5 825.1,158.5 826.5,158.5 827.9,158.5 829.2,158.5 830.6,158.5 832.0,158.5 833.3,158.5 834.7,158.5 836.1,158.5 837.4,159.8 838.8,159.8 840.2,159.8 841.5,159.8 842.9,159.8 844.3,159.8 845.6,159.8 847.0,159.8 848.4,159.8 849.7,159.8 851.1,159.8 852.5,161.0 853.8,161.0 855.2,161.0 856.6,161.0 857.9,161.0 859.3,161.0 860.7,161.0 862.0,161.0 863.4,161.0 864.8,161.0 866.1,162.2 867.5,162.2 868.9,162.2 870.2,162.2 871.6,162.2 873.0,162.2 874.3,162.2 875.7,162.2 877.1,162.2 878.4,162.2 879.8,162.2 881.2,163.5 882.5,163.5 883.9,163.5 885.3,163.5 886.6,163.5 888.0,163.5 889.4,163.5 890.7,163.5 892.1,163.5 893.5,163.5 894.8,164.8 896.2,164.8" fill="none" stroke="#1d2430" stroke-width="1.6"/>
+      <text x="10" y="198" font-weight="bold">Countdown at 0 (first cycle after reset)</text>
+      <text x="140" y="222" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="11">spin_phase</text>
+      <rect x="150.0" y="206" width="28.7" height="24" fill="#d9d2e9" stroke="#fff"/>
+      <text x="164.3" y="222" text-anchor="middle" font-size="10.5" fill="#1d2430">00</text>
+      <rect x="178.7" y="206" width="28.7" height="24" fill="#a48fcc" stroke="#fff"/>
+      <text x="193.0" y="222" text-anchor="middle" font-size="10.5" fill="#fff">01</text>
+      <rect x="207.4" y="206" width="28.7" height="24" fill="#7f63b2" stroke="#fff"/>
+      <text x="221.7" y="222" text-anchor="middle" font-size="10.5" fill="#fff">10</text>
+      <rect x="236.1" y="206" width="28.7" height="24" fill="#5a3f8c" stroke="#fff"/>
+      <text x="250.4" y="222" text-anchor="middle" font-size="10.5" fill="#fff">11</text>
+      <text x="269.8" y="222" font-size="10.5" fill="#2e8b57" font-weight="bold">COMPLETE</text>
+      </svg>
+    <figcaption>Figure 5. Spin phases from the simulation. Top: Dirty Laundry with the countdown running. Bottom: Quick Wash with the countdown at 0. The phase is only checked every 2 s.</figcaption>
+  </figure>
+
+  <h3>2.7 Timing and program duration</h3>
+  <p><b>Cascaded counters.</b> The procedure <code>update_counters</code> in the package is called on every clock edge. It chains three counters:</p>
+  <ul>
+    <li><code>sec_counter</code> counts clock cycles from 0 to <code>ONE_SECOND − 1</code> (100 000 000 cycles at 100 MHz);</li>
+    <li><code>seconds</code> counts 0 to 59 and increments once per second;</li>
+    <li><code>minutes</code> counts 0 to 59 and increments when <code>seconds</code> wraps.</li>
+  </ul>
+  <p>While the main state is <code>WASHING</code>, the procedure also decrements <code>remaining_time</code> by one every second until it reaches 0. Each washing sub-state resets the counters when it ends, so the next sub-state starts timing from zero.</p>
+  <figure>
+    <svg viewBox="0 0 1000 290" xmlns="http://www.w3.org/2000/svg" font-family="Liberation Sans, Arial, sans-serif" font-size="12">
+      <defs><marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d2430"/></marker></defs>
+      <rect x="10" y="40" width="130" height="56" rx="6" fill="#e6eef8" stroke="#1f5fa8" stroke-width="1.5"/>
+      <text x="75.0" y="65.0" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans Mono, monospace" font-size="12">clk</text>
+      <text x="75.0" y="82.0" text-anchor="middle" fill="#5b6575" font-size="11">100 MHz</text>
+      <rect x="200" y="40" width="170" height="56" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+      <text x="285.0" y="65.0" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans Mono, monospace" font-size="12">sec_counter</text>
+      <text x="285.0" y="82.0" text-anchor="middle" fill="#5b6575" font-size="11">0 … ONE_SECOND−1</text>
+      <rect x="470" y="40" width="150" height="56" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+      <text x="545.0" y="65.0" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans Mono, monospace" font-size="12">seconds</text>
+      <text x="545.0" y="82.0" text-anchor="middle" fill="#5b6575" font-size="11">0 … 59</text>
+      <rect x="720" y="40" width="150" height="56" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+      <text x="795.0" y="65.0" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans Mono, monospace" font-size="12">minutes</text>
+      <text x="795.0" y="82.0" text-anchor="middle" fill="#5b6575" font-size="11">0 … 59</text>
+      <rect x="330" y="170" width="200" height="56" rx="6" fill="#fbf3e4" stroke="#1f5fa8" stroke-width="1.5"/>
+      <text x="430.0" y="195.0" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans Mono, monospace" font-size="12">remaining_time</text>
+      <text x="430.0" y="212.0" text-anchor="middle" fill="#5b6575" font-size="11">−1 per second</text>
+      <rect x="620" y="170" width="330" height="56" rx="6" fill="#e6eef8" stroke="#1f5fa8" stroke-width="1.5"/>
+      <text x="785.0" y="195.0" text-anchor="middle" font-weight="bold" font-family="DejaVu Sans Mono, monospace" font-size="12">sub-state compare</text>
+      <text x="785.0" y="212.0" text-anchor="middle" fill="#5b6575" font-size="11">seconds = N and sec_counter = 0</text>
+      <g stroke="#1d2430" stroke-width="1.4" fill="none" marker-end="url(#ac)"><path d="M140,68 L198,68"/><path d="M370,68 L468,68"/><path d="M620,68 L718,68"/><path d="M420,68 L420,168"/><path d="M545,96 L545,130 L785,130 L785,168"/><path d="M785,226 L785,262 L285,262 L285,98" stroke-dasharray="5 3"/></g>
+      <g font-size="11" fill="#1d2430"><text x="420" y="60" text-anchor="middle">1 s tick</text><text x="670" y="60" text-anchor="middle">wrap</text><text x="428" y="150" fill="#8a5a00">tick only in WASHING, while &gt; 0</text><text x="555" y="122">seconds, sec_counter</text><text x="535" y="278" text-anchor="middle">sub-state finished: reset sec_counter, seconds and minutes to 0, go to the next sub-state</text><text x="10" y="20" fill="#5b6575">update_counters() runs on every rising clock edge (washing_machine_pkg)</text></g>
+      </svg>
+    <figcaption>Figure 6. Cascaded counters. Solid arrows are updated by <code>update_counters</code> on every clock edge; the dashed path is the reset done by each sub-state when it ends.</figcaption>
+  </figure>
+
+  <p><b>Estimated program time.</b> When the cycle starts, <code>calculate_time(temp, prewash, extra_rinse)</code> returns the estimate in seconds:</p>
+  <table>
+    <tr><th>Part</th><th>Seconds</th></tr>
+    <tr><td>Heating</td><td>(T − 15) × 2</td></tr>
+    <tr><td>Prewash (if enabled)</td><td>+ (T − 15) × 2</td></tr>
+    <tr><td>Rinse</td><td>+ 30, or + 60 with extra rinse</td></tr>
+    <tr><td>Wash</td><td>+ 60</td></tr>
+  </table>
+  <p>This gives the following values for the automatic programs:</p>
+  <table>
+    <tr><th>Program</th><th>T</th><th>Heating</th><th>Prewash</th><th>Rinse</th><th>Wash</th><th>Total</th></tr>
+    <tr><td>Quick Wash</td><td>30 °C</td><td>30</td><td>–</td><td>30</td><td>60</td><td><b>120 s</b></td></tr>
+    <tr><td>Shirts</td><td>60 °C</td><td>90</td><td>–</td><td>30</td><td>60</td><td><b>180 s</b></td></tr>
+    <tr><td>Dark Colors</td><td>40 °C</td><td>50</td><td>–</td><td>60</td><td>60</td><td><b>170 s</b></td></tr>
+    <tr><td>Dirty Laundry</td><td>40 °C</td><td>50</td><td>50</td><td>30</td><td>60</td><td><b>190 s</b></td></tr>
+    <tr><td>Antiallergenic</td><td>90 °C</td><td>150</td><td>–</td><td>60</td><td>60</td><td><b>270 s</b></td></tr>
+  </table>
+  <div class="note">The timers are written for <code>CLOCK_FREQ = 100 000 000</code>. On a board with a different oscillator, change <code>CLOCK_FREQ</code> in <code>washing_machine_pkg.vhd</code>. For fast simulation, a small value such as 100 makes one "second" last 100 clock cycles.</div>
+
+  <h3>2.8 Display and status LEDs</h3>
+  <p><code>display_controller_module</code> is purely combinational. <code>state_leds</code> shows the binary code of the main state, and <code>ssd_display</code> shows a value that depends on that state.</p>
+  <table>
+    <tr><th>Main state</th><th><code>state_leds</code></th><th><code>ssd_display</code> shows</th></tr>
+    <tr><td><code>IDLE</code></td><td><code>0000</code></td><td>0</td></tr>
+    <tr><td><code>MODE_SELECT</code></td><td><code>0001</code></td><td>1</td></tr>
+    <tr><td><code>CHECK_MODE</code></td><td><code>0010</code></td><td><code>A</code> (auto, value 10) or <code>M</code> (manual, value 13)</td></tr>
+    <tr><td><code>AUTO_PRESET</code></td><td><code>0011</code></td><td>program number 1 to 5</td></tr>
+    <tr><td><code>MANUAL_TEMP</code></td><td><code>0100</code></td><td>30, 40, 60 or 90 in BCD-style code (<code>0011 0000</code> = 30)</td></tr>
+    <tr><td><code>MANUAL_SPEED</code></td><td><code>0101</code></td><td>speed code: <code>8</code>, <code>1</code> (1000) or <code>2</code> (1200) in the upper nibble</td></tr>
+    <tr><td><code>MANUAL_OPTIONS</code></td><td><code>0110</code></td><td>stored options: <code>P</code> prewash, <code>r</code> rinse, <code>b</code> both, 0 none</td></tr>
+    <tr><td><code>READY</code></td><td><code>0111</code></td><td>remaining time</td></tr>
+    <tr><td><code>WASHING</code></td><td><code>1000</code></td><td>remaining time in seconds; once it reaches 0, the phase number 1 to 8</td></tr>
+  </table>
+  <p>Phase numbers shown when the remaining time is 0: 1 fill, 2 prewash, 3 heat, 4 main wash, 5 rinse, 6 extra rinse, 7 spin, 8 complete. The other sub-states (drains, rinse fill and extra rinse check) show 0.</p>
+</section>
+
+<!-- ============================ 3. MODULES ============================ -->
+<section id="modules">
+  <h2><span class="num">3</span>Module reference</h2>
+  <table>
+    <tr><th>File</th><th>Entity / package</th><th>Purpose</th></tr>
+    <tr><td><code>src/washing_machine_pkg.vhd</code></td><td><code>washing_machine_pkg</code></td><td>Shared types, constants, time calculation and counter helpers</td></tr>
+    <tr><td><code>src/main1.vhd</code></td><td><code>main</code></td><td>Top level: ports, module instances, auto/manual setting multiplexers</td></tr>
+    <tr><td><code>src/state_transition_module.vhd</code></td><td><code>state_transition_module</code></td><td>Main FSM</td></tr>
+    <tr><td><code>src/signal_handler_module.vhd</code></td><td><code>signal_handler_module</code></td><td>Settings, timers, washing sub-states, actuators</td></tr>
+    <tr><td><code>src/spin_decoder_module.vhd</code></td><td><code>spin_decoder_module</code></td><td>Spin phase decoder</td></tr>
+    <tr><td><code>src/display_controller_module.vhd</code></td><td><code>display_controller_module</code></td><td>Display and LED outputs</td></tr>
+  </table>
+
+  <h3>3.1 washing_machine_pkg</h3>
+  <ul>
+    <li><b>Types:</b> <code>state_type</code> (9 main states) and <code>washing_substate_type</code> (13 sub-states); <code>sec_counter_type</code>, <code>seconds_counter_type</code>, <code>minutes_counter_type</code> for the counters.</li>
+    <li><b>Temperature codes:</b> <code>TEMP_30C = "00"</code>, <code>TEMP_40C = "01"</code>, <code>TEMP_60C = "10"</code>, <code>TEMP_90C = "11"</code>.</li>
+    <li><b>Speed codes:</b> <code>SPEED_800 = "00"</code>, <code>SPEED_1000 = "01"</code>, <code>SPEED_1200 = "10"</code>.</li>
+    <li><b>Clock constants:</b> <code>CLOCK_FREQ = 100 000 000</code>, <code>ONE_SECOND = CLOCK_FREQ</code>, <code>ONE_MINUTE = 60</code> (in seconds, for the cascaded counters).</li>
+    <li><b><code>calculate_time</code></b>: estimated program duration (see 2.7).</li>
+    <li><b><code>update_counters</code></b>: advances the cascaded counters and, when asked, decrements the remaining time.</li>
+    <li><b><code>time_elapsed</code></b>: returns true when a minutes/seconds pair has reached a target. Available as a helper; the current design compares the counters directly.</li>
+  </ul>
+
+  <h3>3.2 main (top level)</h3>
+  <p>Declares the external ports listed in 2.1 and instantiates the four modules. Two multiplexers choose the settings sent to the display: <code>selected_temp</code> and <code>selected_speed</code> come from the automatic registers when <code>mode_auto = '1'</code> and from the manual registers otherwise.</p>
+
+  <h3>3.3 state_transition_module</h3>
+  <p>Inputs: <code>clk</code>, <code>reset</code>, <code>start_btn</code>, <code>door_closed</code>, <code>mode_auto</code>, <code>config_saved</code>, the three <code>*_saved</code> flags and <code>washing_substate</code>. Outputs: <code>current_state</code> and <code>next_state</code>. The transitions are listed in 2.4.</p>
+
+  <h3>3.4 signal_handler_module</h3>
+  <p>One clocked process with asynchronous reset. On every clock edge it updates the cascaded counters, then acts on the current main state:</p>
+  <ul>
+    <li><b><code>AUTO_PRESET</code></b>: loads temperature, speed, prewash and extra rinse from <code>preset_sel</code>.</li>
+    <li><b><code>MANUAL_TEMP</code>, <code>MANUAL_SPEED</code>, <code>MANUAL_OPTIONS</code></b>: on <code>config_saved = '1'</code> stores <code>temp_sel</code>, <code>speed_sel</code> or the two option buttons and raises the matching <code>*_saved</code> flag. The flag drops again when <code>config_saved</code> returns to <code>'0'</code> in that state.</li>
+    <li><b><code>READY</code></b>: on start, computes the program time, loads the remaining time, locks the door, resets the counters and sets the sub-state to <code>FILL_WATER</code>.</li>
+    <li><b><code>WASHING</code></b>: runs the sub-state sequence from 2.5 and the spin from 2.6.</li>
+    <li><b>Any other state</b>: all actuators off and the door unlocked.</li>
+  </ul>
+  <p>Outputs: <code>washing_substate</code>, the stored settings, the <code>*_saved</code> flags, <code>selected_time</code>, <code>remaining_time</code>, <code>counter</code> (current seconds value, for monitoring), the five actuator signals and <code>spin_phase</code>.</p>
+
+  <h3>3.5 spin_decoder_module</h3>
+  <p>A combinational <code>with … select</code> decoder from <code>spin_phase</code> to <code>spin_outputs</code>, as in the table in 2.6.</p>
+
+  <h3>3.6 display_controller_module</h3>
+  <p>A combinational process from the current state and settings to <code>ssd_display</code> and <code>state_leds</code>, as in 2.8. The helper function <code>int_to_ssd</code> converts an integer to an 8-bit unsigned value.</p>
+</section>
+
+<!-- ============================ 4. VERIFICATION ============================ -->
+<section id="verification">
+  <h2><span class="num">4</span>Simulation and verification</h2>
+  <p>The testbenches are in <code>tb1/</code>. They all use a 10 ns clock period (100 MHz).</p>
+  <table class="tb">
+    <colgroup><col style="width:24%"><col style="width:25%"><col style="width:21%"><col style="width:30%"></colgroup>
+    <tr><th>File</th><th>Testbench entity</th><th>Unit under test</th><th>What it checks</th></tr>
+    <tr><td><code>main_tb.vhd</code></td><td><code>tb_main</code></td><td><code>main</code></td><td>Reset, a start attempt with default settings, manual configuration (60 °C, 1000 rpm, prewash and extra rinse) and a start</td></tr>
+    <tr><td><code>state_transition_module_tb.vhd</code></td><td><code>state_transition_module_tb</code></td><td><code>state_transition_module</code></td><td>Automatic path to <code>WASHING</code> and back to <code>IDLE</code>, then the manual path driven by the <code>*_saved</code> flags</td></tr>
+    <tr><td><code>state_transition_module_td.vhd</code></td><td><code>state_transition_module_td</code></td><td><code>state_transition_module</code></td><td>Shorter FSM stimulus</td></tr>
+    <tr><td><code>signal_handler_inst_td.vhd</code></td><td><code>tb_signal_handler_module</code></td><td><code>signal_handler_module</code></td><td>Quick Wash preset, start from <code>READY</code> and the first 2 ms of <code>WASHING</code>, with <code>current_state</code> driven directly</td></tr>
+    <tr><td><code>signal_module_td.vhd</code></td><td><code>signal_module_td</code></td><td><code>signal_handler_module</code></td><td>Same stimulus as above, different entity name</td></tr>
+    <tr><td><code>spin_tb.vhd</code></td><td><code>tb_spin_decoder_module</code></td><td><code>spin_decoder_module</code></td><td>All four spin phases</td></tr>
+    <tr><td><code>display_tb.vhd</code></td><td><code>tb_display_controller_module</code></td><td><code>display_controller_module</code></td><td>Display and LED values for every main state, preset, temperature, speed and option combination</td></tr>
+  </table>
+  <p><code>tb1/state_transition_module.vhd</code> is a copy of the FSM kept next to its testbenches; add only one of the two copies to a simulation set.</p>
+
+
+  <h3>Simulated full cycle</h3>
+  <p>The waveforms below come from a simulation of the unchanged design files with GHDL 4.1 (VHDL-2008). For the simulation only, <code>CLOCK_FREQ</code> was set to 10, so one washing "second" lasts 10 clock cycles. The scenario runs a manual cycle at 30 °C, keeps the door closed, then selects Dirty Laundry and starts a second cycle. Figure 7 shows that second cycle.</p>
+  <figure>
+    <svg viewBox="0 0 1000 388" xmlns="http://www.w3.org/2000/svg" font-family="Liberation Sans, Arial, sans-serif" font-size="11">
+      <line x1="163.1" y1="22" x2="163.1" y2="440" stroke="#d5dbe4" stroke-width="0.8"/>
+      <text x="163.1" y="16" text-anchor="middle" font-size="10" fill="#5b6575">0 s</text>
+      <line x1="228.7" y1="22" x2="228.7" y2="440" stroke="#d5dbe4" stroke-width="0.8"/>
+      <text x="228.7" y="16" text-anchor="middle" font-size="10" fill="#5b6575">10 s</text>
+      <line x1="294.2" y1="22" x2="294.2" y2="440" stroke="#d5dbe4" stroke-width="0.8"/>
+      <text x="294.2" y="16" text-anchor="middle" font-size="10" fill="#5b6575">20 s</text>
+      <line x1="359.8" y1="22" x2="359.8" y2="440" stroke="#d5dbe4" stroke-width="0.8"/>
+      <text x="359.8" y="16" text-anchor="middle" font-size="10" fill="#5b6575">30 s</text>
+      <line x1="425.4" y1="22" x2="425.4" y2="440" stroke="#d5dbe4" stroke-width="0.8"/>
+      <text x="425.4" y="16" text-anchor="middle" font-size="10" fill="#5b6575">40 s</text>
+      <line x1="490.9" y1="22" x2="490.9" y2="440" stroke="#d5dbe4" stroke-width="0.8"/>
+      <text x="490.9" y="16" text-anchor="middle" font-size="10" fill="#5b6575">50 s</text>
+      <line x1="556.5" y1="22" x2="556.5" y2="440" stroke="#d5dbe4" stroke-width="0.8"/>
+      <text x="556.5" y="16" text-anchor="middle" font-size="10" fill="#5b6575">60 s</text>
+      <line x1="622.0" y1="22" x2="622.0" y2="440" stroke="#d5dbe4" stroke-width="0.8"/>
+      <text x="622.0" y="16" text-anchor="middle" font-size="10" fill="#5b6575">70 s</text>
+      <line x1="687.6" y1="22" x2="687.6" y2="440" stroke="#d5dbe4" stroke-width="0.8"/>
+      <text x="687.6" y="16" text-anchor="middle" font-size="10" fill="#5b6575">80 s</text>
+      <line x1="753.2" y1="22" x2="753.2" y2="440" stroke="#d5dbe4" stroke-width="0.8"/>
+      <text x="753.2" y="16" text-anchor="middle" font-size="10" fill="#5b6575">90 s</text>
+      <line x1="818.7" y1="22" x2="818.7" y2="440" stroke="#d5dbe4" stroke-width="0.8"/>
+      <text x="818.7" y="16" text-anchor="middle" font-size="10" fill="#5b6575">100 s</text>
+      <line x1="884.3" y1="22" x2="884.3" y2="440" stroke="#d5dbe4" stroke-width="0.8"/>
+      <text x="884.3" y="16" text-anchor="middle" font-size="10" fill="#5b6575">110 s</text>
+      <line x1="949.8" y1="22" x2="949.8" y2="440" stroke="#d5dbe4" stroke-width="0.8"/>
+      <text x="949.8" y="16" text-anchor="middle" font-size="10" fill="#5b6575">120 s</text>
+      <text x="140" y="49" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="11">current_state</text>
+      <polygon points="152.0,36 161.1,36 163.1,45 161.1,54 152.0,54 150.0,45" fill="#fff" stroke="#1d2430" stroke-width="0.9"/>
+      <polygon points="165.1,36 964.9,36 966.9,45 964.9,54 165.1,54 163.1,45" fill="#fff" stroke="#1d2430" stroke-width="0.9"/>
+      <text x="565.0" y="49" text-anchor="middle" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#1d2430">WASHING</text>
+      <polygon points="968.9,36 965.5,36 967.5,45 965.5,54 968.9,54 966.9,45" fill="#fff" stroke="#1d2430" stroke-width="0.9"/>
+      <polygon points="969.5,36 966.2,36 968.2,45 966.2,54 969.5,54 967.5,45" fill="#fff" stroke="#1d2430" stroke-width="0.9"/>
+      <polygon points="970.2,36 966.9,36 968.9,45 966.9,54 970.2,54 968.2,45" fill="#fff" stroke="#1d2430" stroke-width="0.9"/>
+      <polygon points="970.9,36 978.0,36 980.0,45 978.0,54 970.9,54 968.9,45" fill="#fff" stroke="#1d2430" stroke-width="0.9"/>
+      <text x="140" y="79" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="11">washing_substate</text>
+      <polygon points="152.0,66 161.1,66 163.1,75 161.1,84 152.0,84 150.0,75" fill="#2e8b57" stroke="#1d2430" stroke-width="0.9"/>
+      <polygon points="165.1,66 194.5,66 196.5,75 194.5,84 165.1,84 163.1,75" fill="#9cc3ea" stroke="#1d2430" stroke-width="0.9"/>
+      <text x="179.8" y="79" text-anchor="middle" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#1d2430">FILL</text>
+      <polygon points="198.5,66 260.8,66 262.8,75 260.8,84 198.5,84 196.5,75" fill="#1f5fa8" stroke="#1d2430" stroke-width="0.9"/>
+      <text x="229.7" y="79" text-anchor="middle" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#fff">PRE</text>
+      <polygon points="264.8,66 281.1,66 283.1,75 281.1,84 264.8,84 262.8,75" fill="#a9b4c2" stroke="#1d2430" stroke-width="0.9"/>
+      <text x="272.9" y="79" text-anchor="middle" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#1d2430">DP</text>
+      <polygon points="285.1,66 334.2,66 336.2,75 334.2,84 285.1,84 283.1,75" fill="#e58a4e" stroke="#1d2430" stroke-width="0.9"/>
+      <text x="309.6" y="79" text-anchor="middle" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#fff">HEAT</text>
+      <polygon points="338.2,66 466.0,66 468.0,75 466.0,84 338.2,84 336.2,75" fill="#1f5fa8" stroke="#1d2430" stroke-width="0.9"/>
+      <text x="402.1" y="79" text-anchor="middle" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#fff">MAIN_WASH</text>
+      <polygon points="470.0,66 486.3,66 488.3,75 486.3,84 470.0,84 468.0,75" fill="#a9b4c2" stroke="#1d2430" stroke-width="0.9"/>
+      <text x="478.1" y="79" text-anchor="middle" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#1d2430">DM</text>
+      <polygon points="490.3,66 519.7,66 521.7,75 519.7,84 490.3,84 488.3,75" fill="#9cc3ea" stroke="#1d2430" stroke-width="0.9"/>
+      <text x="505.0" y="79" text-anchor="middle" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#1d2430">RF</text>
+      <polygon points="523.7,66 585.9,66 587.9,75 585.9,84 523.7,84 521.7,75" fill="#1f5fa8" stroke="#1d2430" stroke-width="0.9"/>
+      <text x="554.8" y="79" text-anchor="middle" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#fff">RINSE</text>
+      <polygon points="589.9,66 606.3,66 608.3,75 606.3,84 589.9,84 587.9,75" fill="#a9b4c2" stroke="#1d2430" stroke-width="0.9"/>
+      <text x="598.1" y="79" text-anchor="middle" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#1d2430">DR</text>
+      <polygon points="610.3,66 964.2,66 966.2,75 964.2,84 610.3,84 608.3,75" fill="#6a4c9c" stroke="#1d2430" stroke-width="0.9"/>
+      <text x="787.3" y="79" text-anchor="middle" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#fff">SPIN</text>
+      <polygon points="968.2,66 978.0,66 980.0,75 978.0,84 968.2,84 966.2,75" fill="#2e8b57" stroke="#1d2430" stroke-width="0.9"/>
+      <text x="140" y="117" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="11">water_valve</text>
+      <rect x="163.8" y="106" width="32.8" height="16" fill="#3b7dc4" opacity="0.18"/>
+      <rect x="283.7" y="106" width="52.4" height="16" fill="#3b7dc4" opacity="0.18"/>
+      <rect x="488.9" y="106" width="32.8" height="16" fill="#3b7dc4" opacity="0.18"/>
+      <polyline points="150.0,122 163.8,122 163.8,106 196.5,106 196.5,122 283.7,122 283.7,106 336.2,106 336.2,122 488.9,122 488.9,106 521.7,106 521.7,122 980.0,122" fill="none" stroke="#3b7dc4" stroke-width="1.6"/>
+      <text x="140" y="145" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="11">heater</text>
+      <rect x="283.7" y="134" width="184.2" height="16" fill="#d2642a" opacity="0.18"/>
+      <polyline points="150.0,150 283.7,150 283.7,134 468.0,134 468.0,150 980.0,150" fill="none" stroke="#d2642a" stroke-width="1.6"/>
+      <text x="140" y="173" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="11">motor_on</text>
+      <rect x="197.2" y="162" width="65.6" height="16" fill="#1f5fa8" opacity="0.18"/>
+      <rect x="336.8" y="162" width="131.1" height="16" fill="#1f5fa8" opacity="0.18"/>
+      <rect x="522.4" y="162" width="65.6" height="16" fill="#1f5fa8" opacity="0.18"/>
+      <polyline points="150.0,178 197.2,178 197.2,162 262.8,162 262.8,178 336.8,178 336.8,162 468.0,162 468.0,178 522.4,178 522.4,162 587.9,162 587.9,178 980.0,178" fill="none" stroke="#1f5fa8" stroke-width="1.6"/>
+      <text x="140" y="201" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="11">drain_valve</text>
+      <rect x="263.4" y="190" width="19.7" height="16" fill="#6b7a8c" opacity="0.18"/>
+      <rect x="468.6" y="190" width="19.7" height="16" fill="#6b7a8c" opacity="0.18"/>
+      <rect x="588.6" y="190" width="378.3" height="16" fill="#6b7a8c" opacity="0.18"/>
+      <polyline points="150.0,206 263.4,206 263.4,190 283.1,190 283.1,206 468.6,206 468.6,190 488.3,190 488.3,206 588.6,206 588.6,190 966.9,190 966.9,206 980.0,206" fill="none" stroke="#6b7a8c" stroke-width="1.6"/>
+      <text x="140" y="229" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="11">door_lock</text>
+      <rect x="163.1" y="218" width="804.4" height="16" fill="#2e8b57" opacity="0.18"/>
+      <polyline points="150.0,234 163.1,234 163.1,218 967.5,218 967.5,234 980.0,234" fill="none" stroke="#2e8b57" stroke-width="1.6"/>
+      <text x="140" y="261" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="11">spin_phase</text>
+      <polygon points="152.0,248 606.3,248 608.3,257 606.3,266 152.0,266 150.0,257" fill="#fff" stroke="#1d2430" stroke-width="0.9"/>
+      <text x="379.1" y="261" text-anchor="middle" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#1d2430">11</text>
+      <polygon points="610.3,248 620.0,248 622.0,257 620.0,266 610.3,266 608.3,257" fill="#fff" stroke="#1d2430" stroke-width="0.9"/>
+      <polygon points="624.0,248 633.8,248 635.8,257 633.8,266 624.0,266 622.0,257" fill="#fff" stroke="#1d2430" stroke-width="0.9"/>
+      <polygon points="637.8,248 771.5,248 773.5,257 771.5,266 637.8,266 635.8,257" fill="#fff" stroke="#1d2430" stroke-width="0.9"/>
+      <text x="704.6" y="261" text-anchor="middle" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#1d2430">10</text>
+      <polygon points="775.5,248 978.0,248 980.0,257 978.0,266 775.5,266 773.5,257" fill="#fff" stroke="#1d2430" stroke-width="0.9"/>
+      <text x="876.7" y="261" text-anchor="middle" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#1d2430">11</text>
+      <text x="140" y="289" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="11">spin_outputs</text>
+      <polygon points="152.0,276 606.3,276 608.3,285 606.3,294 152.0,294 150.0,285" fill="#fff" stroke="#1d2430" stroke-width="0.9"/>
+      <text x="379.1" y="289" text-anchor="middle" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#1d2430">0100</text>
+      <polygon points="610.3,276 620.0,276 622.0,285 620.0,294 610.3,294 608.3,285" fill="#fff" stroke="#1d2430" stroke-width="0.9"/>
+      <polygon points="624.0,276 633.8,276 635.8,285 633.8,294 624.0,294 622.0,285" fill="#fff" stroke="#1d2430" stroke-width="0.9"/>
+      <polygon points="637.8,276 771.5,276 773.5,285 771.5,294 637.8,294 635.8,285" fill="#fff" stroke="#1d2430" stroke-width="0.9"/>
+      <text x="704.6" y="289" text-anchor="middle" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#1d2430">0101</text>
+      <polygon points="775.5,276 978.0,276 980.0,285 978.0,294 775.5,294 773.5,285" fill="#fff" stroke="#1d2430" stroke-width="0.9"/>
+      <text x="876.7" y="289" text-anchor="middle" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#1d2430">0100</text>
+      <text x="140" y="348" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="11">remaining_time</text>
+      <rect x="150" y="308" width="830" height="70" fill="#f3f6fa"/>
+      <line x1="150" y1="345.7" x2="980" y2="345.7" stroke="#6a4c9c" stroke-dasharray="4 3" stroke-width="0.9"/><text x="976" y="342.7" text-anchor="end" font-size="9.5" fill="#6a4c9c">60 s</text>
+      <line x1="150" y1="361.8" x2="980" y2="361.8" stroke="#6a4c9c" stroke-dasharray="4 3" stroke-width="0.9"/><text x="976" y="358.8" text-anchor="end" font-size="9.5" fill="#6a4c9c">30 s</text>
+      <polyline points="150.0,378.0 152.0,378.0 153.9,378.0 155.9,378.0 157.9,378.0 159.8,378.0 161.8,378.0 163.8,313.4 165.7,313.4 167.7,313.4 169.7,313.9 171.6,313.9 173.6,313.9 175.6,313.9 177.5,314.5 179.5,314.5 181.5,314.5 183.4,315.0 185.4,315.0 187.4,315.0 189.3,315.5 191.3,315.5 193.3,315.5 195.2,315.5 197.2,316.1 199.2,316.1 201.1,316.1 203.1,316.6 205.1,316.6 207.0,316.6 209.0,316.6 211.0,317.2 212.9,317.2 214.9,317.2 216.9,317.7 218.8,317.7 220.8,317.7 222.8,318.2 224.7,318.2 226.7,318.2 228.7,318.2 230.6,318.8 232.6,318.8 234.6,318.8 236.5,319.3 238.5,319.3 240.5,319.3 242.4,319.8 244.4,319.8 246.4,319.8 248.3,319.8 250.3,320.4 252.3,320.4 254.2,320.4 256.2,320.9 258.2,320.9 260.1,320.9 262.1,321.5 264.1,321.5 266.0,321.5 268.0,321.5 270.0,322.0 271.9,322.0 273.9,322.0 275.9,322.5 277.8,322.5 279.8,322.5 281.8,322.5 283.7,323.1 285.7,323.1 287.7,323.1 289.6,323.6 291.6,323.6 293.6,323.6 295.5,323.6 297.5,324.2 299.5,324.2 301.4,324.2 303.4,324.7 305.4,324.7 307.3,324.7 309.3,325.2 311.3,325.2 313.2,325.2 315.2,325.2 317.2,325.8 319.1,325.8 321.1,325.8 323.1,326.3 325.0,326.3 327.0,326.3 329.0,326.8 330.9,326.8 332.9,326.8 334.9,326.8 336.8,327.4 338.8,327.4 340.8,327.4 342.7,327.9 344.7,327.9 346.7,327.9 348.6,327.9 350.6,328.5 352.6,328.5 354.5,328.5 356.5,329.0 358.5,329.0 360.5,329.0 362.4,329.5 364.4,329.5 366.4,329.5 368.3,329.5 370.3,330.1 372.3,330.1 374.2,330.1 376.2,330.6 378.2,330.6 380.1,330.6 382.1,331.2 384.1,331.2 386.0,331.2 388.0,331.2 390.0,331.7 391.9,331.7 393.9,331.7 395.9,332.2 397.8,332.2 399.8,332.2 401.8,332.8 403.7,332.8 405.7,332.8 407.7,332.8 409.6,333.3 411.6,333.3 413.6,333.3 415.5,333.8 417.5,333.8 419.5,333.8 421.4,334.4 423.4,334.4 425.4,334.4 427.3,334.4 429.3,334.9 431.3,334.9 433.2,334.9 435.2,335.5 437.2,335.5 439.1,335.5 441.1,336.0 443.1,336.0 445.0,336.0 447.0,336.0 449.0,336.5 450.9,336.5 452.9,336.5 454.9,337.1 456.8,337.1 458.8,337.1 460.8,337.6 462.7,337.6 464.7,337.6 466.7,337.6 468.6,338.2 470.6,338.2 472.6,338.2 474.5,338.7 476.5,338.7 478.5,338.7 480.4,338.7 482.4,339.2 484.4,339.2 486.3,339.2 488.3,339.8 490.3,339.8 492.2,339.8 494.2,339.8 496.2,340.3 498.1,340.3 500.1,340.3 502.1,340.8 504.0,340.8 506.0,340.8 508.0,341.4 509.9,341.4 511.9,341.4 513.9,341.4 515.8,341.9 517.8,341.9 519.8,341.9 521.7,342.5 523.7,342.5 525.7,342.5 527.6,342.5 529.6,343.0 531.6,343.0 533.5,343.0 535.5,343.5 537.5,343.5 539.4,343.5 541.4,344.1 543.4,344.1 545.3,344.1 547.3,344.1 549.3,344.6 551.2,344.6 553.2,344.6 555.2,345.2 557.1,345.2 559.1,345.2 561.1,345.7 563.0,345.7 565.0,345.7 567.0,345.7 568.9,346.2 570.9,346.2 572.9,346.2 574.8,346.8 576.8,346.8 578.8,346.8 580.7,347.3 582.7,347.3 584.7,347.3 586.6,347.3 588.6,347.8 590.6,347.8 592.5,347.8 594.5,348.4 596.5,348.4 598.4,348.4 600.4,348.4 602.4,348.9 604.3,348.9 606.3,348.9 608.3,349.5 610.2,349.5 612.2,349.5 614.2,349.5 616.1,350.0 618.1,350.0 620.1,350.0 622.0,350.5 624.0,350.5 626.0,350.5 627.9,350.5 629.9,351.1 631.9,351.1 633.8,351.1 635.8,351.6 637.8,351.6 639.7,351.6 641.7,351.6 643.7,352.2 645.6,352.2 647.6,352.2 649.6,352.7 651.5,352.7 653.5,352.7 655.5,352.7 657.4,353.2 659.4,353.2 661.4,353.2 663.3,353.8 665.3,353.8 667.3,353.8 669.2,353.8 671.2,354.3 673.2,354.3 675.1,354.3 677.1,354.8 679.1,354.8 681.0,354.8 683.0,354.8 685.0,355.4 686.9,355.4 688.9,355.4 690.9,355.9 692.8,355.9 694.8,355.9 696.8,355.9 698.7,356.5 700.7,356.5 702.7,356.5 704.6,357.0 706.6,357.0 708.6,357.0 710.5,357.0 712.5,357.5 714.5,357.5 716.4,357.5 718.4,358.1 720.4,358.1 722.3,358.1 724.3,358.1 726.3,358.6 728.2,358.6 730.2,358.6 732.2,359.2 734.1,359.2 736.1,359.2 738.1,359.2 740.0,359.7 742.0,359.7 744.0,359.7 745.9,360.2 747.9,360.2 749.9,360.2 751.8,360.2 753.8,360.8 755.8,360.8 757.7,360.8 759.7,361.3 761.7,361.3 763.6,361.3 765.6,361.3 767.6,361.8 769.5,361.8 771.5,361.8 773.5,362.4 775.5,362.4 777.4,362.4 779.4,362.4 781.4,362.9 783.3,362.9 785.3,362.9 787.3,363.5 789.2,363.5 791.2,363.5 793.2,363.5 795.1,364.0 797.1,364.0 799.1,364.0 801.0,364.5 803.0,364.5 805.0,364.5 806.9,364.5 808.9,365.1 810.9,365.1 812.8,365.1 814.8,365.6 816.8,365.6 818.7,365.6 820.7,365.6 822.7,366.2 824.6,366.2 826.6,366.2 828.6,366.7 830.5,366.7 832.5,366.7 834.5,366.7 836.4,367.2 838.4,367.2 840.4,367.2 842.3,367.8 844.3,367.8 846.3,367.8 848.2,367.8 850.2,368.3 852.2,368.3 854.1,368.3 856.1,368.8 858.1,368.8 860.0,368.8 862.0,368.8 864.0,369.4 865.9,369.4 867.9,369.4 869.9,369.9 871.8,369.9 873.8,369.9 875.8,369.9 877.7,370.5 879.7,370.5 881.7,370.5 883.6,371.0 885.6,371.0 887.6,371.0 889.5,371.0 891.5,371.5 893.5,371.5 895.4,371.5 897.4,372.1 899.4,372.1 901.3,372.1 903.3,372.1 905.3,372.6 907.2,372.6 909.2,372.6 911.2,373.2 913.1,373.2 915.1,373.2 917.1,373.2 919.0,373.7 921.0,373.7 923.0,373.7 924.9,374.2 926.9,374.2 928.9,374.2 930.8,374.2 932.8,374.8 934.8,374.8 936.7,374.8 938.7,375.3 940.7,375.3 942.6,375.3 944.6,375.3 946.6,375.8 948.5,375.8 950.5,375.8 952.5,376.4 954.4,376.4 956.4,376.4 958.4,376.4 960.3,376.9 962.3,376.9 964.3,376.9 966.2,377.5 968.2,377.5 970.2,377.5 972.1,377.5 974.1,377.5 976.1,377.5 978.0,377.5" fill="none" stroke="#1d2430" stroke-width="1.6"/>
+      <text x="171.1" y="370" font-size="10" fill="#5b6575">starts at 120 (estimate of the previous cycle)</text>
+      </svg>
+    <figcaption>Figure 7. Dirty Laundry cycle (prewash), simulated. Every actuator follows the table in 2.5. <code>remaining_time</code> starts at 120, the estimate stored by the previous cycle, and drives the spin phases.</figcaption>
+  </figure>
+  <p>Things to notice in Figure 7: the water valve and heater overlap during <code>HEAT_WATER</code>; <code>motor_on</code> stays low during the spin because the motor is commanded through <code>spin_outputs</code> instead; <code>spin_phase</code> keeps its last value from the previous cycle until the spin starts; the door lock covers the whole cycle and drops one clock after the FSM is back in <code>IDLE</code>.</p>
+
+  <h3>Configuration handshake at clock level</h3>
+  <p>Figure 8 zooms into the first manual step. The signal handler stores the temperature on the first edge with <code>config_saved = '1'</code>, and the FSM moves on one edge later. If the button is still pressed after that, the next step stores its value as well.</p>
+  <figure>
+    <svg viewBox="0 0 1000 314" xmlns="http://www.w3.org/2000/svg" font-family="Liberation Sans, Arial, sans-serif" font-size="11">
+      <text x="140" y="33" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="11">clk</text>
+      <polyline points="150.0,38 150.0,22 188.0,22 188.0,38 226.0,38 226.0,38 226.0,22 264.0,22 264.0,38 302.0,38 302.0,38 302.0,22 340.0,22 340.0,38 378.0,38 378.0,38 378.0,22 416.0,22 416.0,38 454.0,38 454.0,38 454.0,22 492.0,22 492.0,38 530.0,38 530.0,38 530.0,22 568.0,22 568.0,38 606.0,38 606.0,38 606.0,22 644.0,22 644.0,38 682.0,38 682.0,38 682.0,22 720.0,22 720.0,38 758.0,38 758.0,38 758.0,22 796.0,22 796.0,38 834.0,38 834.0,38 834.0,22 872.0,22 872.0,38 910.0,38" fill="none" stroke="#1d2430" stroke-width="1.3"/>
+      <line x1="150" y1="16" x2="150" y2="270" stroke="#d5dbe4" stroke-width="0.8" stroke-dasharray="2 3"/>
+      <line x1="226" y1="16" x2="226" y2="270" stroke="#d5dbe4" stroke-width="0.8" stroke-dasharray="2 3"/>
+      <line x1="302" y1="16" x2="302" y2="270" stroke="#d5dbe4" stroke-width="0.8" stroke-dasharray="2 3"/>
+      <line x1="378" y1="16" x2="378" y2="270" stroke="#d5dbe4" stroke-width="0.8" stroke-dasharray="2 3"/>
+      <line x1="454" y1="16" x2="454" y2="270" stroke="#d5dbe4" stroke-width="0.8" stroke-dasharray="2 3"/>
+      <line x1="530" y1="16" x2="530" y2="270" stroke="#d5dbe4" stroke-width="0.8" stroke-dasharray="2 3"/>
+      <line x1="606" y1="16" x2="606" y2="270" stroke="#d5dbe4" stroke-width="0.8" stroke-dasharray="2 3"/>
+      <line x1="682" y1="16" x2="682" y2="270" stroke="#d5dbe4" stroke-width="0.8" stroke-dasharray="2 3"/>
+      <line x1="758" y1="16" x2="758" y2="270" stroke="#d5dbe4" stroke-width="0.8" stroke-dasharray="2 3"/>
+      <line x1="834" y1="16" x2="834" y2="270" stroke="#d5dbe4" stroke-width="0.8" stroke-dasharray="2 3"/>
+      <line x1="910" y1="16" x2="910" y2="270" stroke="#d5dbe4" stroke-width="0.8" stroke-dasharray="2 3"/>
+      <text x="140" y="67" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="11">config_saved</text>
+      <polyline points="150.0,72 226.0,72 226.0,72 302.0,72 302.0,56 378.0,56 378.0,56 454.0,56 454.0,56 530.0,56 530.0,72 606.0,72 606.0,72 682.0,72 682.0,72 758.0,72 758.0,72 834.0,72 834.0,72 910.0,72" fill="none" stroke="#1f5fa8" stroke-width="1.6"/>
+      <text x="140" y="97" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="11">current_state</text>
+      <polygon points="153,84 451,84 454,93 451,102 153,102 150,93" fill="#fff" stroke="#1d2430" stroke-width="0.9"/>
+      <text x="302.0" y="97" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="10.5">MANUAL_TEMP</text>
+      <polygon points="457,84 907,84 910,93 907,102 457,102 454,93" fill="#fff" stroke="#1d2430" stroke-width="0.9"/>
+      <text x="682.0" y="97" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="10.5">MANUAL_SPEED</text>
+      <text x="140" y="127" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="11">temp_saved</text>
+      <polyline points="150.0,132 226.0,132 226.0,132 302.0,132 302.0,132 378.0,132 378.0,116 454.0,116 454.0,116 530.0,116 530.0,116 606.0,116 606.0,116 682.0,116 682.0,116 758.0,116 758.0,116 834.0,116 834.0,116 910.0,116" fill="none" stroke="#1f5fa8" stroke-width="1.6"/>
+      <text x="140" y="157" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="11">speed_saved</text>
+      <polyline points="150.0,162 226.0,162 226.0,162 302.0,162 302.0,162 378.0,162 378.0,162 454.0,162 454.0,162 530.0,162 530.0,146 606.0,146 606.0,162 682.0,162 682.0,162 758.0,162 758.0,162 834.0,162 834.0,162 910.0,162" fill="none" stroke="#1f5fa8" stroke-width="1.6"/>
+      <text x="140" y="187" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="11">state_leds</text>
+      <polygon points="153,174 451,174 454,183 451,192 153,192 150,183" fill="#fff" stroke="#1d2430" stroke-width="0.9"/>
+      <text x="302.0" y="187" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="10.5">0100</text>
+      <polygon points="457,174 907,174 910,183 907,192 457,192 454,183" fill="#fff" stroke="#1d2430" stroke-width="0.9"/>
+      <text x="682.0" y="187" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="10.5">0101</text>
+      <text x="140" y="217" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="11">ssd_display</text>
+      <polygon points="153,204 451,204 454,213 451,222 153,222 150,213" fill="#fff" stroke="#1d2430" stroke-width="0.9"/>
+      <text x="302.0" y="217" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="10.5">00110000</text>
+      <polygon points="457,204 907,204 910,213 907,222 457,222 454,213" fill="#fff" stroke="#1d2430" stroke-width="0.9"/>
+      <text x="682.0" y="217" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="10.5">10000000</text>
+      <g font-size="10.5" fill="#8a5a00"><text x="382" y="248">① temperature stored</text><text x="458" y="264">② FSM moves to MANUAL_SPEED</text><text x="534" y="280">③ button still high: speed_saved also rises</text></g>
+      <text x="150" y="304" font-size="10.5" fill="#5b6575">One clock = 10 ns. config_saved is held for 3 clocks, as in the simulation testbench.</text>
+      </svg>
+    <figcaption>Figure 8. Manual step <code>MANUAL_TEMP</code> → <code>MANUAL_SPEED</code>, simulated clock by clock.</figcaption>
+  </figure>
+  <div class="note">GHDL refuses to elaborate <code>main</code> as it is, because <code>main1.vhd</code> declares its own copies of the state types (see chapter 6). For these simulations the two local type declarations were left out of a temporary copy of <code>main1.vhd</code>; the design files in <code>src/</code> were not changed.</div>
+  <h3>Running a simulation in Vivado</h3>
+  <ol>
+    <li>Create a project and add every file from <code>src/</code> as a design source.</li>
+    <li>Add the testbench you want from <code>tb1/</code> as a simulation source and set it as the simulation top (for example <code>tb_main</code>).</li>
+    <li>Run <b>Behavioral Simulation</b> and add <code>current_state</code>, <code>washing_substate</code>, <code>remaining_time</code> and the actuator signals of the signal handler to the waveform.</li>
+  </ol>
+  <div class="note">With <code>CLOCK_FREQ = 100 000 000</code>, one washing "second" takes 1 s of simulated time, so the full cycle needs well over a minute of simulation. Lower <code>CLOCK_FREQ</code> temporarily to watch the whole sequence quickly.</div>
+</section>
+
+<!-- ============================ 5. USER MANUAL ============================ -->
+<section id="manual">
+  <h2><span class="num">5</span>User manual</h2>
+  <p>This chapter assumes the inputs are mapped to switches and buttons on the FPGA board and the outputs to the display and LEDs.</p>
+
+  <h3>5.1 Start-up and reset</h3>
+  <ul>
+    <li>After programming the board, the controller is in <code>IDLE</code>: the LEDs show <code>0000</code> and the display shows 0.</li>
+    <li>Press <b>reset</b> at any time to stop the cycle and return to <code>IDLE</code>.</li>
+  </ul>
+
+  <h3>5.2 Automatic wash</h3>
+  <ol>
+    <li>Set <code>mode_auto</code> to <b>1</b>.</li>
+    <li>Close the door (<code>door_closed = 1</code>). The LEDs pass through <code>0001</code> and <code>0010</code> and stop at <code>0011</code> (<code>AUTO_PRESET</code>).</li>
+    <li>Choose a program with <code>preset_sel</code>. The display shows its number, 1 to 5.</li>
+    <li>Press <b>config_saved</b>. The LEDs show <code>0111</code> (<code>READY</code>).</li>
+    <li>Press <b>start</b>. The door locks, the LEDs show <code>1000</code> and the display counts down the remaining time.</li>
+  </ol>
+
+  <h3>5.3 Manual wash</h3>
+  <ol>
+    <li>Set <code>mode_auto</code> to <b>0</b> and close the door. The LEDs show <code>0100</code> (<code>MANUAL_TEMP</code>).</li>
+    <li>Choose the temperature with <code>temp_sel</code> and press <b>config_saved</b>. The LEDs move to <code>0101</code>.</li>
+    <li>Release <b>config_saved</b>, choose the spin speed with <code>speed_sel</code> and press it again. The LEDs move to <code>0110</code>.</li>
+    <li>Release it, set <code>prewash_btn</code> and <code>extra_rinse_btn</code> as wanted and press <b>config_saved</b> once more. The LEDs show <code>0111</code> (<code>READY</code>).</li>
+    <li>Press <b>start</b> to begin the wash.</li>
+  </ol>
+  <div class="note warn"><b>Confirm button.</b> Each configuration step stores its value on the first clock edge where <code>config_saved = '1'</code>. A press on a real button lasts millions of clock cycles, so connect <code>config_saved</code> through a debouncer and single-pulse (edge) detector. Otherwise one long press can store temperature, speed and options in one go.</div>
+
+  <h3>5.4 During the wash</h3>
+  <ul>
+    <li>The display shows the remaining time in seconds. If it reaches 0 before the cycle ends, the display shows the current phase number instead (see 2.8).</li>
+    <li>The door stays locked until the cycle is complete.</li>
+    <li>When the cycle ends, the controller returns to <code>IDLE</code>, the door unlocks and a new cycle can be configured.</li>
+  </ul>
+
+  <h3>5.5 Suggested board wiring</h3>
+  <p>The repository has no constraints file yet. Figure 9 is a suggested mapping for a board with a 100 MHz oscillator, 16 switches, 5 push buttons, 16 LEDs and a four-digit display, which is a common layout for student FPGA boards (for example the Digilent Basys 3). The pin names in the <code>.xdc</code> file depend on the board.</p>
+  <figure>
+    <svg viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg" font-family="Liberation Sans, Arial, sans-serif" font-size="11">
+      <defs><marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6575"/></marker></defs>
+      <rect x="150" y="30" width="700" height="330" rx="14" fill="#1f3b2c" stroke="#10261a" stroke-width="2"/>
+      <rect x="420" y="60" width="160" height="90" rx="4" fill="#2b2b2b" stroke="#111"/>
+      <text x="500" y="100" text-anchor="middle" fill="#ddd" font-size="12" font-weight="bold">FPGA</text>
+      <text x="500" y="118" text-anchor="middle" fill="#aaa" font-size="10">top: main</text>
+      <rect x="610" y="80" width="40" height="22" rx="3" fill="#c9c9c9"/><text x="630" y="95" text-anchor="middle" font-size="8">100MHz</text>
+      <rect x="200" y="60" width="180" height="80" rx="4" fill="#111"/>
+      <text x="231" y="117" text-anchor="middle" fill="#ff4b3a" font-size="42" font-family="DejaVu Sans Mono, monospace">8</text>
+      <text x="273" y="117" text-anchor="middle" fill="#ff4b3a" font-size="42" font-family="DejaVu Sans Mono, monospace">8</text>
+      <text x="315" y="117" text-anchor="middle" fill="#ff4b3a" font-size="42" font-family="DejaVu Sans Mono, monospace">8</text>
+      <text x="357" y="117" text-anchor="middle" fill="#ff4b3a" font-size="42" font-family="DejaVu Sans Mono, monospace">8</text>
+      <rect x="812" y="290" width="16" height="34" rx="3" fill="#e8e8e8" stroke="#111"/>
+      <rect x="814" y="294" width="12" height="12" rx="2" fill="#333"/>
+      <text x="820" y="342" text-anchor="middle" fill="#cfd8d2" font-size="8.5">SW0</text>
+      <rect x="772" y="290" width="16" height="34" rx="3" fill="#e8e8e8" stroke="#111"/>
+      <rect x="774" y="294" width="12" height="12" rx="2" fill="#333"/>
+      <text x="780" y="342" text-anchor="middle" fill="#cfd8d2" font-size="8.5">SW1</text>
+      <rect x="732" y="290" width="16" height="34" rx="3" fill="#e8e8e8" stroke="#111"/>
+      <rect x="734" y="294" width="12" height="12" rx="2" fill="#333"/>
+      <text x="740" y="342" text-anchor="middle" fill="#cfd8d2" font-size="8.5">SW2</text>
+      <rect x="692" y="290" width="16" height="34" rx="3" fill="#e8e8e8" stroke="#111"/>
+      <rect x="694" y="294" width="12" height="12" rx="2" fill="#333"/>
+      <text x="700" y="342" text-anchor="middle" fill="#cfd8d2" font-size="8.5">SW3</text>
+      <rect x="652" y="290" width="16" height="34" rx="3" fill="#e8e8e8" stroke="#111"/>
+      <rect x="654" y="294" width="12" height="12" rx="2" fill="#333"/>
+      <text x="660" y="342" text-anchor="middle" fill="#cfd8d2" font-size="8.5">SW4</text>
+      <rect x="612" y="290" width="16" height="34" rx="3" fill="#e8e8e8" stroke="#111"/>
+      <rect x="614" y="294" width="12" height="12" rx="2" fill="#333"/>
+      <text x="620" y="342" text-anchor="middle" fill="#cfd8d2" font-size="8.5">SW5</text>
+      <rect x="572" y="290" width="16" height="34" rx="3" fill="#e8e8e8" stroke="#111"/>
+      <rect x="574" y="294" width="12" height="12" rx="2" fill="#333"/>
+      <text x="580" y="342" text-anchor="middle" fill="#cfd8d2" font-size="8.5">SW6</text>
+      <rect x="532" y="290" width="16" height="34" rx="3" fill="#e8e8e8" stroke="#111"/>
+      <rect x="534" y="294" width="12" height="12" rx="2" fill="#333"/>
+      <text x="540" y="342" text-anchor="middle" fill="#cfd8d2" font-size="8.5">SW7</text>
+      <rect x="492" y="290" width="16" height="34" rx="3" fill="#e8e8e8" stroke="#111"/>
+      <rect x="494" y="294" width="12" height="12" rx="2" fill="#333"/>
+      <text x="500" y="342" text-anchor="middle" fill="#cfd8d2" font-size="8.5">SW8</text>
+      <rect x="452" y="290" width="16" height="34" rx="3" fill="#e8e8e8" stroke="#111"/>
+      <rect x="454" y="294" width="12" height="12" rx="2" fill="#333"/>
+      <text x="460" y="342" text-anchor="middle" fill="#cfd8d2" font-size="8.5">SW9</text>
+      <rect x="412" y="290" width="16" height="34" rx="3" fill="#e8e8e8" stroke="#111"/>
+      <rect x="414" y="294" width="12" height="12" rx="2" fill="#333"/>
+      <text x="420" y="342" text-anchor="middle" fill="#cfd8d2" font-size="8.5">SW10</text>
+      <rect x="372" y="290" width="16" height="34" rx="3" fill="#777" stroke="#111"/>
+      <rect x="374" y="294" width="12" height="12" rx="2" fill="#333"/>
+      <text x="380" y="342" text-anchor="middle" fill="#cfd8d2" font-size="8.5">SW11</text>
+      <rect x="332" y="290" width="16" height="34" rx="3" fill="#777" stroke="#111"/>
+      <rect x="334" y="294" width="12" height="12" rx="2" fill="#333"/>
+      <text x="340" y="342" text-anchor="middle" fill="#cfd8d2" font-size="8.5">SW12</text>
+      <rect x="292" y="290" width="16" height="34" rx="3" fill="#777" stroke="#111"/>
+      <rect x="294" y="294" width="12" height="12" rx="2" fill="#333"/>
+      <text x="300" y="342" text-anchor="middle" fill="#cfd8d2" font-size="8.5">SW13</text>
+      <rect x="252" y="290" width="16" height="34" rx="3" fill="#777" stroke="#111"/>
+      <rect x="254" y="294" width="12" height="12" rx="2" fill="#333"/>
+      <text x="260" y="342" text-anchor="middle" fill="#cfd8d2" font-size="8.5">SW14</text>
+      <rect x="212" y="290" width="16" height="34" rx="3" fill="#777" stroke="#111"/>
+      <rect x="214" y="294" width="12" height="12" rx="2" fill="#333"/>
+      <text x="220" y="342" text-anchor="middle" fill="#cfd8d2" font-size="8.5">SW15</text>
+      <rect x="814" y="250" width="12" height="7" rx="2" fill="#5fd16a"/>
+      <text x="820" y="274" text-anchor="middle" fill="#cfd8d2" font-size="8.5">LD0</text>
+      <rect x="774" y="250" width="12" height="7" rx="2" fill="#5fd16a"/>
+      <text x="780" y="274" text-anchor="middle" fill="#cfd8d2" font-size="8.5">LD1</text>
+      <rect x="734" y="250" width="12" height="7" rx="2" fill="#5fd16a"/>
+      <text x="740" y="274" text-anchor="middle" fill="#cfd8d2" font-size="8.5">LD2</text>
+      <rect x="694" y="250" width="12" height="7" rx="2" fill="#5fd16a"/>
+      <text x="700" y="274" text-anchor="middle" fill="#cfd8d2" font-size="8.5">LD3</text>
+      <rect x="654" y="250" width="12" height="7" rx="2" fill="#4a5a50"/>
+      <text x="660" y="274" text-anchor="middle" fill="#cfd8d2" font-size="8.5">LD4</text>
+      <rect x="614" y="250" width="12" height="7" rx="2" fill="#4a5a50"/>
+      <text x="620" y="274" text-anchor="middle" fill="#cfd8d2" font-size="8.5">LD5</text>
+      <rect x="574" y="250" width="12" height="7" rx="2" fill="#4a5a50"/>
+      <text x="580" y="274" text-anchor="middle" fill="#cfd8d2" font-size="8.5">LD6</text>
+      <rect x="534" y="250" width="12" height="7" rx="2" fill="#4a5a50"/>
+      <text x="540" y="274" text-anchor="middle" fill="#cfd8d2" font-size="8.5">LD7</text>
+      <rect x="494" y="250" width="12" height="7" rx="2" fill="#4a5a50"/>
+      <text x="500" y="274" text-anchor="middle" fill="#cfd8d2" font-size="8.5">LD8</text>
+      <rect x="454" y="250" width="12" height="7" rx="2" fill="#4a5a50"/>
+      <text x="460" y="274" text-anchor="middle" fill="#cfd8d2" font-size="8.5">LD9</text>
+      <rect x="414" y="250" width="12" height="7" rx="2" fill="#4a5a50"/>
+      <text x="420" y="274" text-anchor="middle" fill="#cfd8d2" font-size="8.5">LD10</text>
+      <rect x="374" y="250" width="12" height="7" rx="2" fill="#f0b429"/>
+      <text x="380" y="274" text-anchor="middle" fill="#cfd8d2" font-size="8.5">LD11</text>
+      <rect x="334" y="250" width="12" height="7" rx="2" fill="#f0b429"/>
+      <text x="340" y="274" text-anchor="middle" fill="#cfd8d2" font-size="8.5">LD12</text>
+      <rect x="294" y="250" width="12" height="7" rx="2" fill="#f0b429"/>
+      <text x="300" y="274" text-anchor="middle" fill="#cfd8d2" font-size="8.5">LD13</text>
+      <rect x="254" y="250" width="12" height="7" rx="2" fill="#f0b429"/>
+      <text x="260" y="274" text-anchor="middle" fill="#cfd8d2" font-size="8.5">LD14</text>
+      <rect x="214" y="250" width="12" height="7" rx="2" fill="#f0b429"/>
+      <text x="220" y="274" text-anchor="middle" fill="#cfd8d2" font-size="8.5">LD15</text>
+      <circle cx="720" cy="125" r="13" fill="#cfcfcf" stroke="#111"/><circle cx="720" cy="125" r="7" fill="#888"/>
+      <text x="720" y="151" text-anchor="middle" fill="#cfd8d2" font-size="8.5">BTNU</text>
+      <circle cx="720" cy="172" r="13" fill="#cfcfcf" stroke="#111"/><circle cx="720" cy="172" r="7" fill="#888"/>
+      <text x="720" y="198" text-anchor="middle" fill="#cfd8d2" font-size="8.5">BTNC</text>
+      <circle cx="770" cy="172" r="13" fill="#cfcfcf" stroke="#111"/><circle cx="770" cy="172" r="7" fill="#888"/>
+      <text x="770" y="198" text-anchor="middle" fill="#cfd8d2" font-size="8.5">BTNR</text>
+      <line x1="820" y1="350" x2="820" y2="372" stroke="#5b6575" stroke-width="0.8"/>
+      <text transform="translate(823,378) rotate(-40)" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="9.5">door_closed</text>
+      <line x1="780" y1="350" x2="780" y2="372" stroke="#5b6575" stroke-width="0.8"/>
+      <text transform="translate(783,378) rotate(-40)" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="9.5">mode_auto</text>
+      <line x1="740" y1="350" x2="740" y2="372" stroke="#5b6575" stroke-width="0.8"/>
+      <text transform="translate(743,378) rotate(-40)" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="9.5">preset_sel(0)</text>
+      <line x1="700" y1="350" x2="700" y2="372" stroke="#5b6575" stroke-width="0.8"/>
+      <text transform="translate(703,378) rotate(-40)" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="9.5">preset_sel(1)</text>
+      <line x1="660" y1="350" x2="660" y2="372" stroke="#5b6575" stroke-width="0.8"/>
+      <text transform="translate(663,378) rotate(-40)" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="9.5">preset_sel(2)</text>
+      <line x1="620" y1="350" x2="620" y2="372" stroke="#5b6575" stroke-width="0.8"/>
+      <text transform="translate(623,378) rotate(-40)" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="9.5">temp_sel(0)</text>
+      <line x1="580" y1="350" x2="580" y2="372" stroke="#5b6575" stroke-width="0.8"/>
+      <text transform="translate(583,378) rotate(-40)" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="9.5">temp_sel(1)</text>
+      <line x1="540" y1="350" x2="540" y2="372" stroke="#5b6575" stroke-width="0.8"/>
+      <text transform="translate(543,378) rotate(-40)" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="9.5">speed_sel(0)</text>
+      <line x1="500" y1="350" x2="500" y2="372" stroke="#5b6575" stroke-width="0.8"/>
+      <text transform="translate(503,378) rotate(-40)" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="9.5">speed_sel(1)</text>
+      <line x1="460" y1="350" x2="460" y2="372" stroke="#5b6575" stroke-width="0.8"/>
+      <text transform="translate(463,378) rotate(-40)" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="9.5">prewash_btn</text>
+      <line x1="420" y1="350" x2="420" y2="372" stroke="#5b6575" stroke-width="0.8"/>
+      <text transform="translate(423,378) rotate(-40)" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="9.5">extra_rinse_btn</text>
+      <path d="M694,244 L694,240 L826,240 L826,244" fill="none" stroke="#5fd16a"/>
+      <text x="760" y="235" text-anchor="middle" fill="#9fe3a6" font-size="10" font-family="DejaVu Sans Mono, monospace">state_leds</text>
+      <path d="M374,244 L374,240 L226,240 L226,244" fill="none" stroke="#f0b429"/>
+      <text x="300" y="235" text-anchor="middle" fill="#f6cf6a" font-size="10">actuators*</text>
+      <text x="140" y="100" text-anchor="end" font-size="10.5"><tspan font-family="DejaVu Sans Mono, monospace">ssd_display</tspan> via a</text>
+      <text x="140" y="114" text-anchor="end" font-size="10.5">seven-segment decoder*</text>
+      <line x1="142" y1="104" x2="198" y2="104" stroke="#5b6575" marker-end="url(#ab)"/>
+      <text x="860" y="129" font-size="10.5" font-family="DejaVu Sans Mono, monospace">BTNU → reset</text>
+      <text x="860" y="170" font-size="10.5" font-family="DejaVu Sans Mono, monospace">BTNC → start_btn</text>
+      <text x="860" y="186" font-size="10.5" font-family="DejaVu Sans Mono, monospace">BTNR → config_saved*</text>
+      <text x="860" y="82" font-size="10.5" font-family="DejaVu Sans Mono, monospace">oscillator → clk</text>
+      <text x="10" y="478" font-size="10" fill="#5b6575">* needs extra logic: the actuators (LD15 water_valve, LD14 heater, LD13 motor_on, LD12 drain_valve, LD11 door_lock) routed to top-level ports,</text>
+      <text x="10" y="492" font-size="10" fill="#5b6575">a BCD / segment decoder for the display, and a debouncer with single-pulse output for config_saved (see 5.3 and chapter 6).</text>
+      </svg>
+    <figcaption>Figure 9. Suggested mapping of the ports of <code>main</code> to switches, buttons, LEDs and the display.</figcaption>
+  </figure>
+
+  <h3>5.6 Demo video</h3>
+  <p>A short demo video shows the design running a manual cycle and an automatic cycle, animated from the same simulation as chapter 4: <a href="https://github.com/arianaDaboc/washing-machine-vhdl/blob/main/documentation/media/demo.mp4">documentation/media/demo.mp4</a>.</p>
+</section>
+
+<!-- ============================ 6. FURTHER ============================ -->
+<section id="further">
+  <h2><span class="num">6</span>Known limitations and further development</h2>
+  <p>These are behaviours of the current code that are worth knowing when testing it, with the change that would address each one.</p>
+  <table style="break-inside: auto">
+    <tr><th>Observation</th><th>Effect</th><th>Possible improvement</th></tr>
+    <tr><td>In <code>READY</code>, <code>remaining_time</code> is loaded from <code>selected_time</code> on the same clock edge that <code>selected_time</code> is computed.</td><td>The countdown starts from the previous cycle's estimate (0 on the first cycle).</td><td>Load <code>time_remaining</code> directly with the <code>calculate_time</code> result.</td></tr>
+    <tr><td><code>temp_code</code> uses the automatic temperature only while the state is <code>AUTO_PRESET</code>.</td><td>In <code>READY</code> the estimate is computed from the manual temperature register, also in automatic mode.</td><td>Select by <code>mode_auto</code>, as <code>main</code> already does for the display.</td></tr>
+    <tr><td><code>calculate_time</code> is an estimate independent of the actual sub-state durations.</td><td>The countdown and the real cycle length can differ.</td><td>Derive the estimate from the same constants the sub-states use.</td></tr>
+    <tr><td>Heating has a fixed 8 s duration.</td><td>The chosen temperature changes the estimate but not the real heating time.</td><td>Add a simulated temperature counter or a temperature sensor input.</td></tr>
+    <tr><td>Spin speed is stored and shown but not used by the spin logic.</td><td>All spin programs behave the same.</td><td>Make the spin phases or their durations depend on the selected speed.</td></tr>
+    <tr><td>The actuator signals and <code>spin_outputs</code> are internal.</td><td>They cannot be seen on the board.</td><td>Add them as top-level outputs and map them to LEDs.</td></tr>
+    <tr><td><code>ssd_display</code> is an 8-bit value, not a segment pattern.</td><td>A real seven-segment display needs a decoder.</td><td>Add a BCD conversion and a multiplexed seven-segment driver.</td></tr>
+    <tr><td><code>COMPLETE</code> contains a one-minute wait before unlocking.</td><td>The main FSM leaves <code>WASHING</code> immediately, so the wait never runs and the door unlocks right away.</td><td>Keep the FSM in <code>WASHING</code> until the wait has finished, if a delay is wanted.</td></tr>
+    <tr><td>After <code>COMPLETE</code>, <code>IDLE</code> moves on as soon as <code>door_closed = '1'</code>.</td><td>If the door is still closed when the cycle ends, the machine goes straight back into configuration without the laundry being taken out.</td><td>Wait in <code>IDLE</code> until the door has been opened once.</td></tr>
+    <tr><td>The door sensor is not checked during <code>WASHING</code>.</td><td>Opening the door does not pause the cycle.</td><td>Add a paused state entered when <code>door_closed = '0'</code>.</td></tr>
+    <tr><td><code>main1.vhd</code> declares its own copies of <code>state_type</code> and <code>washing_substate_type</code>.</td><td>Two type declarations with the same names exist side by side. Strict tools such as GHDL refuse to elaborate <code>main</code>, because the local types do not match the package types used by the module ports.</td><td>Remove the local copies and use the package types only.</td></tr>
+  </table>
+
+  <h3>Ideas for new features</h3>
+  <ul>
+    <li>A water-level sensor input to end filling and draining instead of fixed times.</li>
+    <li>A buzzer or LED pattern when the cycle is complete.</li>
+    <li>Pause and resume, and an error state for sensor faults.</li>
+    <li>Real-length wash phases selectable with a "demo" generic.</li>
+  </ul>
+</section>
+
+</body>
+</html>

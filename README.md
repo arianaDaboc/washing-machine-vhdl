@@ -2,9 +2,13 @@
 
 A digital **washing machine controller** for FPGA, written in VHDL as a set of **finite state machines**. It supports automatic programs and a manual mode with configurable temperature, spin speed, prewash and extra rinse, and shows the remaining time and the current state on a seven-segment display and LEDs.
 
-📄 [Project documentation (Word)](documentation/documentation.docx)
+📄 **[Read the project documentation (PDF)](documentation/documentation.pdf)**: specification, state diagrams, timing, module reference, user manual and known limitations. It opens directly in the browser.
 
-![VHDL](https://img.shields.io/badge/language-VHDL-blue) ![FPGA](https://img.shields.io/badge/target-FPGA%20(100%20MHz)-orange) ![Vivado](https://img.shields.io/badge/tools-Xilinx%20Vivado-red)
+## Demo
+
+[![Demo: the controller running a manual cycle and then the Dirty Laundry program](documentation/media/demo-preview.gif)](documentation/media/demo.mp4)
+
+▶️ **[Watch the full demo video (MP4, 1:20)](documentation/media/demo.mp4)**: a manual cycle, then the Dirty Laundry program, with the drum, valves, heater, door lock, display and LEDs animated from a GHDL simulation of the design in `src/`.
 
 ---
 
@@ -13,9 +17,10 @@ A digital **washing machine controller** for FPGA, written in VHDL as a set of *
 - **Automatic mode** with 5 built-in programs
 - **Manual mode**: choose temperature, spin speed, prewash and extra rinse yourself
 - **Door safety**: the cycle only starts with the door closed, and the door stays locked while washing
+- Shortened phase durations (seconds instead of minutes), so a full cycle can be demonstrated on the board
 - Full washing sequence: fill → prewash → heat → main wash → rinse → (extra rinse) → spin → complete
 - **Remaining time** calculated from the chosen settings and counted down every second
-- Three-stage spin that ramps up as the cycle nears its end
+- Spin in four phases (start, full speed, medium speed, slowing down) driven by the remaining time
 - Seven-segment display and status LEDs
 - Global reset back to idle at any time
 
@@ -51,6 +56,20 @@ FILL_WATER → PRE_WASH → DRAIN_PRE → HEAT_WATER → MAIN_WASH → DRAIN_MAI
 
 Prewash and extra rinse are skipped when they're not enabled. When the cycle completes, the door unlocks and the controller returns to `IDLE`.
 
+| Sub-state | Duration | Active outputs |
+|---|---|---|
+| `FILL_WATER` | 5 s | water valve |
+| `PRE_WASH` *(optional)* | 10 s | motor |
+| `DRAIN_PRE` *(optional)* | 3 s | drain |
+| `HEAT_WATER` | 8 s | heater, water valve |
+| `MAIN_WASH` | 20 s | motor, heater |
+| `DRAIN_MAIN` | 3 s | drain |
+| `RINSE_FILL` | 5 s | water valve |
+| `RINSE` | 10 s | motor |
+| `EXTRA_RINSE` *(optional)* | 10 s | motor |
+| `DRAIN_RINSE` | 3 s | drain |
+| `SPIN` | until the remaining time runs out | drain, motor via spin decoder |
+
 ## Interface (top-level entity `main`)
 
 | Port | Dir | Width | Description |
@@ -66,8 +85,10 @@ Prewash and extra rinse are skipped when they're not enabled. When the cycle com
 | `prewash_btn` | in | 1 | Enables prewash (manual) |
 | `extra_rinse_btn` | in | 1 | Enables extra rinse (manual) |
 | `config_saved` | in | 1 | Confirms the current setting |
-| `ssd_display` | out | 8 | Seven-segment display |
-| `state_leds` | out | 4 | Current state indicator |
+| `ssd_display` | out | 8 | Value shown on the seven-segment display |
+| `state_leds` | out | 4 | Code of the current main state |
+
+The actuator signals (`water_valve`, `heater`, `motor_on`, `drain_valve`, `door_lock`) are internal to the signal handler and can be watched in simulation.
 
 ## Design structure
 
@@ -85,14 +106,20 @@ washing_machine_pkg           shared types, constants, time calculation and coun
 ```text
 src/             synthesizable RTL design
 tb1/             testbenches (main, state transitions, signal handler, spin, display)
-documentation/   project documentation
+documentation/   project documentation (PDF) and its HTML source
 ```
 
 ## Simulation and synthesis
 
 1. Create a new project in **Xilinx Vivado** and add the files from `src/` as design sources.
-2. Add the files from `tb1/` as simulation sources and set the testbench you want (for example `main_tb`) as top.
+2. Add the files from `tb1/` as simulation sources and set the testbench you want (for example `tb_main`) as top.
 3. Run **Behavioral Simulation** to watch the transitions from `IDLE` to `COMPLETE`.
 4. For hardware, set `main` as the top module, add a constraints file (`.xdc`) for your board, then synthesise, implement and generate the bitstream.
 
-> The timers assume a 100 MHz clock (`CLOCK_FREQ` in `washing_machine_pkg.vhd`). Change it to match your board.
+> The timers assume a 100 MHz clock (`CLOCK_FREQ` in `washing_machine_pkg.vhd`). Change it to match your board, or lower it temporarily to watch a whole cycle quickly in simulation.
+
+## Documentation
+
+The full documentation is in [`documentation/documentation.pdf`](documentation/documentation.pdf). It covers the specification, the black box and CU/EU split, both state machines with diagrams, the spin sequence, timing and program duration, display codes, every module, the testbenches, a user manual for the board and a list of known limitations with possible improvements. It also includes diagrams taken from a simulation of the design: the measured length of every program, a full-cycle waveform, the spin phases against the countdown, the cascaded counters, the configuration handshake at clock level and a suggested board wiring.
+
+The PDF is generated from [`documentation/source/documentation.html`](documentation/source/documentation.html). To update it, edit the HTML and print it to PDF from a browser (A4, background graphics on).

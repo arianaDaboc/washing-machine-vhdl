@@ -16,7 +16,7 @@ A digital **washing machine controller** for FPGA, written in VHDL as a set of *
 
 [![Demo: a Nexys 4 DDR board showing the controller's LEDs, display and switches during a simulated wash](documentation/media/demo-preview.gif)](https://arianadaboc.github.io/washing-machine-vhdl/demo.html)
 
-▶️ **[Watch the full demo video (1:59)](https://arianadaboc.github.io/washing-machine-vhdl/demo.html)** in the browser, or [download the MP4](documentation/media/demo.mp4): a manual cycle, then the Dirty Laundry program, shown on a Nexys 4 DDR board: state LEDs, actuator LEDs, seven-segment display, switches and buttons.
+▶️ **[Watch the full demo video (1:59)](https://arianadaboc.github.io/washing-machine-vhdl/demo.html)** (plays in the browser): a manual cycle, then the Dirty Laundry program, shown on a Nexys 4 DDR board: state LEDs, actuator LEDs, seven-segment display, switches and buttons.
 
 > The video is an **illustration generated from a GHDL simulation** of the unchanged design in `src/`, not a recording of real hardware. The simulated outputs are drawn onto a photo of the board, following the suggested wiring in section 5.5 of the documentation.
 

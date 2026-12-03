@@ -1,6 +1,6 @@
 # Board view of every state
 
-One image per main state and washing sub-state of the controller, drawn on a photo of a Digilent Nexys 4 DDR. They are the stills of the [demo video](../demo.mp4).
+One image per main state and washing sub-state of the controller, drawn on a photo of a Digilent Nexys 4 DDR. They are the stills of the [demo video](https://arianadaboc.github.io/washing-machine-vhdl/demo.html).
 
 > **These are illustrations, not photos of a running board.** The design was simulated with GHDL 4.1 (VHDL-2008) from the files in `src/`, with `CLOCK_FREQ` lowered to 10 for the simulation so one washing second lasts 10 clock cycles. For each step, the simulated outputs and inputs were drawn onto the photo: lit LEDs, lit display segments and switch positions. Nothing else in the photo was changed.
 

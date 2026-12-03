@@ -1,14 +1,22 @@
 # Washing Machine Controller in VHDL
 
+[![Watch the washing machine controller demo](documentation/media/demo-banner.svg)](https://arianadaboc.github.io/washing-machine-vhdl/demo.html)
+
+<p align="center">
+  <a href="https://arianadaboc.github.io/washing-machine-vhdl/demo.html"><b>Watch the demo</b></a> (1:20, plays in the browser)
+  &nbsp;·&nbsp;
+  <a href="documentation/documentation.pdf"><b>Project documentation (PDF)</b></a>
+</p>
+
 A digital **washing machine controller** for FPGA, written in VHDL as a set of **finite state machines**. It supports automatic programs and a manual mode with configurable temperature, spin speed, prewash and extra rinse, and shows the remaining time and the current state on a seven-segment display and LEDs.
 
 📄 **[Read the project documentation (PDF)](documentation/documentation.pdf)**: specification, state diagrams, timing, module reference, user manual and known limitations. It opens directly in the browser.
 
 ## Demo
 
-[![Demo: the controller running a manual cycle and then the Dirty Laundry program](documentation/media/demo-preview.gif)](documentation/media/demo.mp4)
+[![Demo: the controller running a manual cycle and then the Dirty Laundry program](documentation/media/demo-preview.gif)](https://arianadaboc.github.io/washing-machine-vhdl/demo.html)
 
-▶️ **[Watch the full demo video (MP4, 1:20)](documentation/media/demo.mp4)**: a manual cycle, then the Dirty Laundry program, with the drum, valves, heater, door lock, display and LEDs animated from a GHDL simulation of the design in `src/`.
+▶️ **[Watch the full demo video (1:20)](https://arianadaboc.github.io/washing-machine-vhdl/demo.html)** in the browser, or [download the MP4](documentation/media/demo.mp4): a manual cycle, then the Dirty Laundry program, with the drum, valves, heater, door lock, display and LEDs animated from a GHDL simulation of the design in `src/`.
 
 ---
 

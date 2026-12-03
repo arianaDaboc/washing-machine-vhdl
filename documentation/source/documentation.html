@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Washing Machine Controller in VHDL – Documentation</title>
+<style>
+  @page { size: A4; margin: 20mm 18mm 20mm 18mm; }
+  :root {
+    --ink: #1d2430;
+    --muted: #5b6575;
+    --line: #d5dbe4;
+    --soft: #f3f6fa;
+    --accent: #1f5fa8;
+    --accent-soft: #e6eef8;
+    --opt: #8a5a00;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0;
+    font-family: "Liberation Sans", "DejaVu Sans", Arial, Helvetica, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.5;
+    color: var(--ink);
+    background: #fff;
+  }
+  code, .mono { font-family: "DejaVu Sans Mono", "Liberation Mono", Consolas, monospace; font-size: 0.88em; }
+  code { background: var(--soft); padding: 0.05em 0.3em; border-radius: 3px; }
+  h1, h2, h3 { line-height: 1.25; color: var(--ink); }
+  h2 {
+    font-size: 16pt; margin: 0 0 10pt; padding-bottom: 5pt;
+    border-bottom: 2px solid var(--accent);
+    break-before: page;
+  }
+  h2 .num { color: var(--accent); margin-right: 6pt; }
+  h3 { font-size: 12pt; margin: 16pt 0 6pt; break-after: avoid; }
+  p { margin: 0 0 8pt; }
+  ul, ol { margin: 0 0 8pt; padding-left: 18pt; }
+  li { margin-bottom: 2pt; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 12pt; font-size: 9.5pt; break-inside: avoid; }
+  th, td { border: 1px solid var(--line); padding: 4pt 6pt; text-align: left; vertical-align: top; }
+  th { background: var(--accent-soft); font-weight: bold; }
+  tr:nth-child(even) td { background: #fafbfd; }
+  figure { margin: 8pt 0 14pt; break-inside: avoid; }
+  figcaption { font-size: 9pt; color: var(--muted); text-align: center; margin-top: 4pt; }
+  svg { width: 100%; height: auto; display: block; }
+  .note {
+    border-left: 3px solid var(--accent); background: var(--accent-soft);
+    padding: 6pt 10pt; margin: 8pt 0 12pt; font-size: 9.5pt; break-inside: avoid;
+  }
+  .warn { border-left-color: var(--opt); background: #fbf3e4; }
+
+  /* Cover */
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .cover .top { margin-top: 40mm; }
+  .cover .kicker { color: var(--accent); font-weight: bold; letter-spacing: 0.08em; text-transform: uppercase; font-size: 10pt; }
+  .cover h1 { font-size: 30pt; margin: 8pt 0 10pt; }
+  .cover .sub { font-size: 13pt; color: var(--muted); max-width: 140mm; }
+  .cover .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10pt; margin-top: 24mm; }
+  .cover .fact { border-top: 2px solid var(--accent); padding-top: 6pt; }
+  .cover .fact b { display: block; font-size: 15pt; }
+  .cover .fact span { color: var(--muted); font-size: 9.5pt; }
+  .cover .bottom { color: var(--muted); font-size: 9.5pt; border-top: 1px solid var(--line); padding-top: 6pt; }
+
+  /* TOC */
+  .toc { break-before: page; }
+  .toc h2 { break-before: avoid; }
+  .toc ol { list-style: none; padding: 0; margin: 0; }
+  .toc > ol > li { margin: 6pt 0; font-weight: bold; }
+  .toc ol ol { padding-left: 16pt; font-weight: normal; }
+  .toc ol ol li { margin: 2pt 0; }
+  .toc a { color: var(--ink); text-decoration: none; }
+
+  a { color: var(--accent); }
+  table.tb { table-layout: fixed; }
+  table.tb code { overflow-wrap: anywhere; font-size: 0.82em; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12pt; }
+</style>
+</head>
+<body>
+
+<!-- ============================ COVER ============================ -->
+<section class="cover">
+  <div class="top">
+    <div class="kicker">Project documentation</div>
+    <h1>Washing Machine Controller in VHDL</h1>
+    <p class="sub">A finite-state-machine controller for an FPGA washing machine, with automatic programs, a manual mode, door safety, a countdown timer and a seven-segment display.</p>
+    <div class="facts">
+      <div class="fact"><b>5</b><span>automatic programs</span></div>
+      <div class="fact"><b>9 + 13</b><span>main states and washing sub-states</span></div>
+      <div class="fact"><b>100 MHz</b><span>system clock</span></div>
+    </div>
+  </div>
+  <div class="bottom">Source code: github.com/arianaDaboc/washing-machine-vhdl</div>
+</section>
+
+<!-- ============================ TOC ============================ -->
+<section class="toc">
+  <h2>Contents</h2>
+  <ol>
+    <li><a href="#spec">1. Project specification</a>
+      <ol><li>1.1 Requirements</li><li>1.2 Operating procedure</li><li>1.3 Safety</li></ol></li>
+    <li><a href="#design">2. Design</a>
+      <ol><li>2.1 Black box</li><li>2.2 Control unit and execution unit</li><li>2.3 Block diagram</li><li>2.4 Main state machine</li><li>2.5 Washing cycle</li><li>2.6 Spin sequence</li><li>2.7 Timing and program duration</li><li>2.8 Display and status LEDs</li></ol></li>
+    <li><a href="#modules">3. Module reference</a></li>
+    <li><a href="#verification">4. Simulation and verification</a></li>
+    <li><a href="#manual">5. User manual</a></li>
+    <li><a href="#further">6. Known limitations and further development</a></li>
+  </ol>
+</section>
+
+<!-- ============================ 1. SPEC ============================ -->
+<section id="spec">
+  <h2><span class="num">1</span>Project specification</h2>
+
+  <h3>1.1 Requirements</h3>
+  <p>Implement a controller for a washing machine on an FPGA. The controller must run both <b>automatic</b> and <b>manual</b> washes, with configurable <b>temperature</b>, <b>spin speed</b>, <b>prewash</b> and <b>extra rinse</b>.</p>
+  <ul>
+    <li><b>Automatic mode:</b> the user picks one of five programs, and the program sets temperature, spin speed, prewash and extra rinse.</li>
+    <li><b>Manual mode:</b> the user sets each parameter in turn and confirms it.</li>
+    <li><b>Temperatures:</b> 30, 40, 60 and 90 °C. <b>Spin speeds:</b> 800, 1000 and 1200 rpm.</li>
+    <li>The remaining time is calculated from the chosen settings and counted down every second.</li>
+    <li>The current state and settings are shown on a seven-segment display and four status LEDs.</li>
+    <li>A global reset returns the controller to the idle state at any time.</li>
+  </ul>
+
+  <table>
+    <tr><th><code>preset_sel</code></th><th>Program</th><th>Temperature</th><th>Spin speed</th><th>Prewash</th><th>Extra rinse</th></tr>
+    <tr><td><code>000</code></td><td>Quick Wash</td><td>30 °C</td><td>1200 rpm</td><td>no</td><td>no</td></tr>
+    <tr><td><code>001</code></td><td>Shirts</td><td>60 °C</td><td>800 rpm</td><td>no</td><td>no</td></tr>
+    <tr><td><code>010</code></td><td>Dark Colors</td><td>40 °C</td><td>1000 rpm</td><td>no</td><td>yes</td></tr>
+    <tr><td><code>011</code></td><td>Dirty Laundry</td><td>40 °C</td><td>1000 rpm</td><td>yes</td><td>no</td></tr>
+    <tr><td><code>100</code></td><td>Antiallergenic</td><td>90 °C</td><td>1200 rpm</td><td>no</td><td>yes</td></tr>
+    <tr><td><code>101</code>–<code>111</code></td><td>(unused code)</td><td>40 °C</td><td>800 rpm</td><td>no</td><td>no</td></tr>
+  </table>
+
+  <h3>1.2 Operating procedure</h3>
+  <p>A typical cycle moves from user input, through configuration, to washing and back to idle.</p>
+  <ol>
+    <li><b>Idle.</b> After power-up or reset the controller is in <code>IDLE</code>. All actuators are off and the door is unlocked.</li>
+    <li><b>Door closed.</b> When <code>door_closed</code> goes high the controller enters configuration and reads the mode switch <code>mode_auto</code>.</li>
+    <li><b>Configuration.</b> In automatic mode the user chooses a program with <code>preset_sel</code> and confirms with <code>config_saved</code>. In manual mode the user sets temperature, then spin speed, then options, confirming each step with <code>config_saved</code>.</li>
+    <li><b>Start.</b> In <code>READY</code>, pressing <code>start_btn</code> with the door closed calculates the program time, locks the door and starts washing.</li>
+    <li><b>Washing.</b> The machine fills with water, optionally prewashes, heats, runs the main wash, drains, rinses (once or twice), drains again and spins.</li>
+    <li><b>Complete.</b> When the spin ends the actuators stop, the controller returns to <code>IDLE</code> and the door unlocks.</li>
+  </ol>
+
+  <h3>1.3 Safety</h3>
+  <ul>
+    <li>The cycle can start only when <code>door_closed = '1'</code>, both to leave <code>IDLE</code> and to leave <code>READY</code>.</li>
+    <li>The door lock is set when the cycle starts and stays set for the whole of <code>WASHING</code>.</li>
+    <li><code>reset</code> is asynchronous: it returns every register to its initial value and the controller to <code>IDLE</code> immediately, with all actuators off.</li>
+  </ul>
+</section>
+
+<!-- ============================ 2. DESIGN ============================ -->
+<section id="design">
+  <h2><span class="num">2</span>Design</h2>
+
+  <h3>2.1 Black box</h3>
+  <p>Seen from outside, the controller is the top-level entity <code>main</code>. These are all of its ports.</p>
+  <table>
+    <tr><th>Port</th><th>Direction</th><th>Width</th><th>Description</th></tr>
+    <tr><td><code>clk</code></td><td>in</td><td>1</td><td>100 MHz system clock</td></tr>
+    <tr><td><code>reset</code></td><td>in</td><td>1</td><td>Asynchronous reset, active high, back to <code>IDLE</code></td></tr>
+    <tr><td><code>start_btn</code></td><td>in</td><td>1</td><td>Starts the washing cycle from <code>READY</code></td></tr>
+    <tr><td><code>door_closed</code></td><td>in</td><td>1</td><td>Door sensor, <code>'1'</code> when the door is shut</td></tr>
+    <tr><td><code>mode_auto</code></td><td>in</td><td>1</td><td><code>'1'</code> automatic mode, <code>'0'</code> manual mode</td></tr>
+    <tr><td><code>preset_sel</code></td><td>in</td><td>3</td><td>Automatic program (see table in 1.1)</td></tr>
+    <tr><td><code>temp_sel</code></td><td>in</td><td>2</td><td>Manual temperature: <code>00</code> 30 °C, <code>01</code> 40 °C, <code>10</code> 60 °C, <code>11</code> 90 °C</td></tr>
+    <tr><td><code>speed_sel</code></td><td>in</td><td>2</td><td>Manual spin speed: <code>00</code> 800, <code>01</code> 1000, <code>10</code> 1200 rpm</td></tr>
+    <tr><td><code>prewash_btn</code></td><td>in</td><td>1</td><td>Enables prewash (manual mode)</td></tr>
+    <tr><td><code>extra_rinse_btn</code></td><td>in</td><td>1</td><td>Enables extra rinse (manual mode)</td></tr>
+    <tr><td><code>config_saved</code></td><td>in</td><td>1</td><td>Confirms the current configuration step</td></tr>
+    <tr><td><code>ssd_display</code></td><td>out</td><td>8</td><td>Value shown on the seven-segment display</td></tr>
+    <tr><td><code>state_leds</code></td><td>out</td><td>4</td><td>Code of the current main state</td></tr>
+  </table>
+  <p>Internally the design also drives the machine's actuators: <code>water_valve</code>, <code>heater</code>, <code>motor_on</code>, <code>drain_valve</code> and <code>door_lock</code>. They are produced by the signal handler and can be watched in simulation. In the current top level they are not routed to output pins (see chapter 6).</p>
+
+  <h3>2.2 Control unit and execution unit</h3>
+  <p>The design is split top-down into a <b>control unit</b> (CU), which decides what happens next, and an <b>execution unit</b> (EU), which holds the data, timers and actuator outputs and reports status back to the CU. The two are then built bottom-up as separate VHDL modules.</p>
+  <table>
+    <tr><th>Unit</th><th>Module</th><th>Responsibility</th></tr>
+    <tr><td>CU</td><td><code>state_transition_module</code></td><td>Main FSM: register for the main state and next-state logic for configuration and start.</td></tr>
+    <tr><td>EU (and washing CU)</td><td><code>signal_handler_module</code></td><td>Stores settings, computes the program time, runs the cascaded second and minute counters, sequences the 13 washing sub-states and drives the actuators.</td></tr>
+    <tr><td>EU</td><td><code>spin_decoder_module</code></td><td>Decodes the spin phase into motor and drain control bits.</td></tr>
+    <tr><td>EU</td><td><code>display_controller_module</code></td><td>Turns the current state and settings into display and LED values.</td></tr>
+  </table>
+
+  <div class="two">
+    <div>
+      <p><b>From CU to EU</b></p>
+      <ul>
+        <li><code>current_state</code> tells the signal handler which settings to store, when to start the cycle and when to run the washing sequence.</li>
+        <li>The display controller uses <code>current_state</code> to choose what to show.</li>
+      </ul>
+    </div>
+    <div>
+      <p><b>From EU to CU</b></p>
+      <ul>
+        <li><code>temp_saved</code>, <code>speed_saved</code>, <code>options_saved</code> tell the FSM that a manual step has been stored.</li>
+        <li><code>washing_substate = COMPLETE</code> tells the FSM that the cycle has ended.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>2.3 Block diagram</h3>
+  <figure>
+    <svg viewBox="0 0 1000 340" xmlns="http://www.w3.org/2000/svg" font-family="Liberation Sans, Arial, sans-serif" font-size="13">
+      <defs>
+        <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d2430"/></marker>
+      </defs>
+      <!-- inputs -->
+      <rect x="10" y="20" width="160" height="290" rx="6" fill="#f3f6fa" stroke="#9aa6b6"/>
+      <text x="90" y="42" text-anchor="middle" font-weight="bold">Inputs</text>
+      <g font-family="DejaVu Sans Mono, monospace" font-size="11.5" fill="#1d2430">
+        <text x="22" y="66">clk, reset</text>
+        <text x="22" y="88">start_btn</text>
+        <text x="22" y="110">door_closed</text>
+        <text x="22" y="132">mode_auto</text>
+        <text x="22" y="154">config_saved</text>
+        <text x="22" y="176">preset_sel[2:0]</text>
+        <text x="22" y="198">temp_sel[1:0]</text>
+        <text x="22" y="220">speed_sel[1:0]</text>
+        <text x="22" y="242">prewash_btn</text>
+        <text x="22" y="264">extra_rinse_btn</text>
+      </g>
+      <!-- CU -->
+      <rect x="250" y="30" width="260" height="90" rx="6" fill="#e6eef8" stroke="#1f5fa8" stroke-width="1.5"/>
+      <text x="380" y="62" text-anchor="middle" font-weight="bold">state_transition_module</text>
+      <text x="380" y="84" text-anchor="middle" fill="#5b6575">Control unit · main FSM</text>
+      <!-- EU -->
+      <rect x="250" y="190" width="260" height="110" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+      <text x="380" y="226" text-anchor="middle" font-weight="bold">signal_handler_module</text>
+      <text x="380" y="248" text-anchor="middle" fill="#5b6575">Settings · timers · washing</text>
+      <text x="380" y="266" text-anchor="middle" fill="#5b6575">sub-states · actuators</text>
+      <!-- display -->
+      <rect x="620" y="30" width="220" height="90" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+      <text x="730" y="70" text-anchor="middle" font-weight="bold">display_controller_module</text>
+      <text x="730" y="92" text-anchor="middle" fill="#5b6575">display · LEDs</text>
+      <!-- spin -->
+      <rect x="620" y="220" width="220" height="70" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+      <text x="730" y="252" text-anchor="middle" font-weight="bold">spin_decoder_module</text>
+      <text x="730" y="272" text-anchor="middle" fill="#5b6575">spin phase decoder</text>
+      <!-- arrows -->
+      <g stroke="#1d2430" stroke-width="1.4" fill="none" marker-end="url(#a1)">
+        <path d="M170,75 L248,75"/>
+        <path d="M170,245 L248,245"/>
+        <path d="M340,120 L340,188"/>
+        <path d="M420,190 L420,122"/>
+        <path d="M510,60 L618,60"/>
+        <path d="M510,215 L565,215 L565,100 L618,100"/>
+        <path d="M510,265 L618,265"/>
+        <path d="M840,60 L990,60"/>
+        <path d="M840,100 L990,100"/>
+        <path d="M840,255 L990,255" stroke-dasharray="4 3"/>
+      </g>
+      <g font-size="11.5" fill="#1d2430">
+        <text x="332" y="160" text-anchor="end">current_state</text>
+        <text x="428" y="150">substate,</text>
+        <text x="428" y="165">*_saved flags</text>
+        <text x="520" y="52">current_state</text>
+        <text x="572" y="150">settings,</text>
+        <text x="572" y="165">remaining_time</text>
+        <text x="520" y="285">spin_phase</text>
+        <text x="850" y="52">ssd_display[7:0]</text>
+        <text x="850" y="92">state_leds[3:0]</text>
+        <text x="850" y="247">spin_outputs</text>
+        <text x="850" y="275" fill="#5b6575">(internal)</text>
+        <text x="380" y="325" text-anchor="middle" fill="#5b6575">actuators: water_valve, heater, motor_on, drain_valve, door_lock (internal)</text>
+      </g>
+    </svg>
+    <figcaption>Figure 1. Modules inside the top-level entity <code>main</code> and the main signals between them.</figcaption>
+  </figure>
+  <p>The package <code>washing_machine_pkg</code> is shared by all modules. It defines the state types, the temperature and speed codes, the clock constants, the program-time function and the counter helpers.</p>
+
+  <h3>2.4 Main state machine</h3>
+  <p>The main FSM lives in <code>state_transition_module</code>. It is a two-process machine: a clocked state register with asynchronous reset, and a combinational next-state process.</p>
+  <figure>
+    <svg viewBox="0 0 1000 400" xmlns="http://www.w3.org/2000/svg" font-family="Liberation Sans, Arial, sans-serif" font-size="13">
+      <defs>
+        <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d2430"/></marker>
+      </defs>
+      <g font-family="DejaVu Sans Mono, monospace" font-size="12" font-weight="bold" text-anchor="middle">
+        <rect x="10" y="100" width="140" height="36" rx="18" fill="#e6eef8" stroke="#1f5fa8" stroke-width="1.5"/><text x="80" y="123">IDLE</text>
+        <rect x="190" y="100" width="140" height="36" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/><text x="260" y="123">MODE_SELECT</text>
+        <rect x="370" y="100" width="140" height="36" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/><text x="440" y="123">CHECK_MODE</text>
+        <rect x="560" y="20" width="140" height="36" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/><text x="630" y="43">AUTO_PRESET</text>
+        <rect x="560" y="160" width="140" height="36" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/><text x="630" y="183">MANUAL_TEMP</text>
+        <rect x="560" y="230" width="140" height="36" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/><text x="630" y="253">MANUAL_SPEED</text>
+        <rect x="560" y="300" width="140" height="36" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/><text x="630" y="323">MANUAL_OPTIONS</text>
+        <rect x="760" y="100" width="140" height="36" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/><text x="830" y="123">READY</text>
+        <rect x="760" y="200" width="140" height="36" rx="6" fill="#e6eef8" stroke="#1f5fa8" stroke-width="1.5"/><text x="830" y="223">WASHING</text>
+      </g>
+      <g stroke="#1d2430" stroke-width="1.4" fill="none" marker-end="url(#a2)">
+        <path d="M150,118 L188,118"/>
+        <path d="M330,118 L368,118"/>
+        <path d="M510,112 L535,112 L535,38 L558,38"/>
+        <path d="M510,124 L535,124 L535,178 L558,178"/>
+        <path d="M630,196 L630,228"/>
+        <path d="M630,266 L630,298"/>
+        <path d="M700,38 L730,38 L730,112 L758,112"/>
+        <path d="M700,318 L730,318 L730,124 L758,124"/>
+        <path d="M830,136 L830,198"/>
+        <path d="M830,236 L830,375 L80,375 L80,138"/>
+      </g>
+      <g font-size="11.5" fill="#1d2430">
+        <text x="169" y="92" text-anchor="middle">door_closed</text>
+        <text x="543" y="82">mode_auto=1</text>
+        <text x="543" y="150" text-anchor="start" dy="0">mode_auto=0</text>
+        <text x="640" y="217">config_saved</text>
+        <text x="640" y="287">config_saved</text>
+        <text x="738" y="80">config_saved</text>
+        <text x="722" y="352" text-anchor="end">config_saved</text>
+        <text x="840" y="165">start_btn &</text>
+        <text x="840" y="180">door_closed</text>
+        <text x="450" y="368" text-anchor="middle">washing_substate = COMPLETE</text>
+        <text x="10" y="30" fill="#5b6575">reset = '1' (asynchronous) → IDLE from any state</text>
+      </g>
+    </svg>
+    <figcaption>Figure 2. Main state machine. Transitions without a label happen on the next clock edge. Each manual step also waits until its value has been stored (see table).</figcaption>
+  </figure>
+
+  <table>
+    <tr><th>State</th><th>Leaves when</th><th>Next state</th></tr>
+    <tr><td><code>IDLE</code></td><td><code>door_closed = '1'</code></td><td><code>MODE_SELECT</code></td></tr>
+    <tr><td><code>MODE_SELECT</code></td><td>always (one clock cycle)</td><td><code>CHECK_MODE</code></td></tr>
+    <tr><td><code>CHECK_MODE</code></td><td>always (one clock cycle)</td><td><code>AUTO_PRESET</code> if <code>mode_auto = '1'</code>, else <code>MANUAL_TEMP</code></td></tr>
+    <tr><td><code>AUTO_PRESET</code></td><td><code>config_saved = '1'</code></td><td><code>READY</code></td></tr>
+    <tr><td><code>MANUAL_TEMP</code></td><td><code>config_saved = '1'</code> and temperature stored</td><td><code>MANUAL_SPEED</code></td></tr>
+    <tr><td><code>MANUAL_SPEED</code></td><td><code>config_saved = '1'</code> and speed stored</td><td><code>MANUAL_OPTIONS</code></td></tr>
+    <tr><td><code>MANUAL_OPTIONS</code></td><td><code>config_saved = '1'</code> and options stored</td><td><code>READY</code></td></tr>
+    <tr><td><code>READY</code></td><td><code>start_btn = '1'</code> and <code>door_closed = '1'</code></td><td><code>WASHING</code></td></tr>
+    <tr><td><code>WASHING</code></td><td><code>washing_substate = COMPLETE</code></td><td><code>IDLE</code></td></tr>
+  </table>
+  <div class="note">Because <code>MODE_SELECT</code> and <code>CHECK_MODE</code> last a single clock cycle, <code>mode_auto</code> must already be set when the door is closed.</div>
+
+  <h3>2.5 Washing cycle</h3>
+  <p>While the main FSM is in <code>WASHING</code>, the signal handler steps through 13 sub-states. Each timed sub-state waits a fixed number of seconds on the cascaded counters, then resets them and moves on. The durations are shortened so that a whole cycle can be demonstrated on the board in a minute or two.</p>
+  <figure>
+    <svg viewBox="0 0 1000 225" xmlns="http://www.w3.org/2000/svg" font-family="Liberation Sans, Arial, sans-serif" font-size="11">
+      <defs>
+        <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d2430"/></marker>
+      </defs>
+      <g text-anchor="middle">
+        <!-- row 1 -->
+        <rect x="10"  y="40" width="120" height="44" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.4"/><text x="70"  y="58" font-weight="bold">FILL_WATER</text><text x="70" y="75" fill="#5b6575">5 s</text>
+        <rect x="152" y="40" width="120" height="44" rx="6" fill="#fbf3e4" stroke="#8a5a00" stroke-width="1.4" stroke-dasharray="5 3"/><text x="212" y="58" font-weight="bold">PRE_WASH</text><text x="212" y="75" fill="#5b6575">10 s</text>
+        <rect x="294" y="40" width="120" height="44" rx="6" fill="#fbf3e4" stroke="#8a5a00" stroke-width="1.4" stroke-dasharray="5 3"/><text x="354" y="58" font-weight="bold">DRAIN_PRE</text><text x="354" y="75" fill="#5b6575">3 s</text>
+        <rect x="436" y="40" width="120" height="44" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.4"/><text x="496" y="58" font-weight="bold">HEAT_WATER</text><text x="496" y="75" fill="#5b6575">8 s</text>
+        <rect x="578" y="40" width="120" height="44" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.4"/><text x="638" y="58" font-weight="bold">MAIN_WASH</text><text x="638" y="75" fill="#5b6575">20 s</text>
+        <rect x="720" y="40" width="120" height="44" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.4"/><text x="780" y="58" font-weight="bold">DRAIN_MAIN</text><text x="780" y="75" fill="#5b6575">3 s</text>
+        <!-- row 2 -->
+        <rect x="10"  y="125" width="120" height="44" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.4"/><text x="70"  y="143" font-weight="bold">RINSE_FILL</text><text x="70" y="160" fill="#5b6575">5 s</text>
+        <rect x="152" y="125" width="120" height="44" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.4"/><text x="212" y="143" font-weight="bold">RINSE</text><text x="212" y="160" fill="#5b6575">10 s</text>
+        <rect x="294" y="125" width="120" height="44" rx="6" fill="#fbf3e4" stroke="#8a5a00" stroke-width="1.4" stroke-dasharray="5 3"/><text x="354" y="143" font-weight="bold" font-size="10">EXTRA_RINSE_CHECK</text><text x="354" y="160" fill="#5b6575">1 clock</text>
+        <rect x="436" y="125" width="120" height="44" rx="6" fill="#fbf3e4" stroke="#8a5a00" stroke-width="1.4" stroke-dasharray="5 3"/><text x="496" y="143" font-weight="bold">EXTRA_RINSE</text><text x="496" y="160" fill="#5b6575">10 s</text>
+        <rect x="578" y="125" width="120" height="44" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.4"/><text x="638" y="143" font-weight="bold">DRAIN_RINSE</text><text x="638" y="160" fill="#5b6575">3 s</text>
+        <rect x="720" y="125" width="120" height="44" rx="6" fill="#fff" stroke="#1f5fa8" stroke-width="1.4"/><text x="780" y="143" font-weight="bold">SPIN</text><text x="780" y="160" fill="#5b6575">see 2.6</text>
+        <rect x="862" y="125" width="120" height="44" rx="22" fill="#e6eef8" stroke="#1f5fa8" stroke-width="1.4"/><text x="922" y="143" font-weight="bold">COMPLETE</text><text x="922" y="160" fill="#5b6575">→ IDLE</text>
+      </g>
+      <g stroke="#1d2430" stroke-width="1.3" fill="none" marker-end="url(#a3)">
+        <path d="M130,62 L150,62"/>
+        <path d="M272,62 L292,62"/>
+        <path d="M414,62 L434,62"/>
+        <path d="M556,62 L576,62"/>
+        <path d="M698,62 L718,62"/>
+        <path d="M70,40 L70,16 L496,16 L496,38"/>
+        <path d="M780,84 L780,104 L70,104 L70,123"/>
+        <path d="M130,147 L150,147"/>
+        <path d="M272,147 L292,147"/>
+        <path d="M414,147 L434,147"/>
+        <path d="M556,147 L576,147"/>
+        <path d="M698,147 L718,147"/>
+        <path d="M840,147 L860,147"/>
+        <path d="M212,169 L212,194 L638,194 L638,171"/>
+      </g>
+      <g fill="#1d2430" font-size="11">
+        <text x="283" y="12" text-anchor="middle">prewash disabled</text>
+        <text x="425" y="210" text-anchor="middle">extra rinse disabled</text>
+      </g>
+    </svg>
+    <figcaption>Figure 3. Washing sub-states. Dashed boxes are optional and are skipped when prewash or extra rinse is disabled.</figcaption>
+  </figure>
+
+  <table>
+    <tr><th>Sub-state</th><th>Duration</th><th>Water valve</th><th>Heater</th><th>Motor</th><th>Drain</th><th>Next</th></tr>
+    <tr><td><code>FILL_WATER</code></td><td>5 s</td><td>on</td><td></td><td></td><td></td><td><code>PRE_WASH</code> if prewash, else <code>HEAT_WATER</code></td></tr>
+    <tr><td><code>PRE_WASH</code></td><td>10 s</td><td></td><td></td><td>on</td><td></td><td><code>DRAIN_PRE</code></td></tr>
+    <tr><td><code>DRAIN_PRE</code></td><td>3 s</td><td></td><td></td><td></td><td>on</td><td><code>HEAT_WATER</code></td></tr>
+    <tr><td><code>HEAT_WATER</code></td><td>8 s</td><td>on</td><td>on</td><td></td><td></td><td><code>MAIN_WASH</code></td></tr>
+    <tr><td><code>MAIN_WASH</code></td><td>20 s</td><td></td><td>on</td><td>on</td><td></td><td><code>DRAIN_MAIN</code></td></tr>
+    <tr><td><code>DRAIN_MAIN</code></td><td>3 s</td><td></td><td></td><td></td><td>on</td><td><code>RINSE_FILL</code></td></tr>
+    <tr><td><code>RINSE_FILL</code></td><td>5 s</td><td>on</td><td></td><td></td><td></td><td><code>RINSE</code></td></tr>
+    <tr><td><code>RINSE</code></td><td>10 s</td><td></td><td></td><td>on</td><td></td><td><code>EXTRA_RINSE_CHECK</code> if extra rinse, else <code>DRAIN_RINSE</code></td></tr>
+    <tr><td><code>EXTRA_RINSE_CHECK</code></td><td>1 clock</td><td>pulse</td><td></td><td></td><td></td><td><code>EXTRA_RINSE</code></td></tr>
+    <tr><td><code>EXTRA_RINSE</code></td><td>10 s</td><td></td><td></td><td>on</td><td></td><td><code>DRAIN_RINSE</code></td></tr>
+    <tr><td><code>DRAIN_RINSE</code></td><td>3 s</td><td></td><td></td><td></td><td>on</td><td><code>SPIN</code></td></tr>
+    <tr><td><code>SPIN</code></td><td>variable</td><td></td><td></td><td>via decoder</td><td>on</td><td><code>COMPLETE</code></td></tr>
+    <tr><td><code>COMPLETE</code></td><td>1 clock</td><td></td><td></td><td></td><td></td><td>main FSM returns to <code>IDLE</code></td></tr>
+  </table>
+  <p>Without options the timed phases add up to 54 s before the spin. Prewash adds 13 s and extra rinse adds 10 s.</p>
+  <p>When the cycle ends, the main FSM leaves <code>WASHING</code> on the next clock edge. In <code>IDLE</code> the signal handler switches every actuator off and clears <code>door_lock</code>, so the door unlocks as soon as the cycle is complete.</p>
+
+  <h3>2.6 Spin sequence</h3>
+  <p>The spin uses a 2-bit <code>spin_phase</code> register. Every 2 seconds the signal handler checks whether the phase may advance. Phases 1 to 3 advance on the remaining program time, so the drum slows down as the end of the cycle approaches. The <code>spin_decoder_module</code> turns the phase into four control bits.</p>
+  <table>
+    <tr><th><code>spin_phase</code></th><th>Meaning</th><th>Advances when</th><th><code>spin_outputs</code></th><th>Decoded action</th></tr>
+    <tr><td><code>00</code></td><td>Start</td><td>after 2 s</td><td><code>0001</code></td><td>drain on, motor off</td></tr>
+    <tr><td><code>01</code></td><td>Full speed</td><td>remaining time &lt; 60 s</td><td><code>0011</code></td><td>drain on, motor on at full speed</td></tr>
+    <tr><td><code>10</code></td><td>Medium speed</td><td>remaining time &lt; 30 s</td><td><code>0101</code></td><td>drain on, motor at medium speed</td></tr>
+    <tr><td><code>11</code></td><td>Slowing down</td><td>remaining time ≤ 1 s, then <code>COMPLETE</code></td><td><code>0100</code></td><td>drain off, motor slowing down</td></tr>
+  </table>
+  <p>Bit 0 of <code>spin_outputs</code> is the drain valve and bit 1 is the motor. Bits 2 and 3 encode the reduced speeds.</p>
+
+  <h3>2.7 Timing and program duration</h3>
+  <p><b>Cascaded counters.</b> The procedure <code>update_counters</code> in the package is called on every clock edge. It chains three counters:</p>
+  <ul>
+    <li><code>sec_counter</code> counts clock cycles from 0 to <code>ONE_SECOND − 1</code> (100 000 000 cycles at 100 MHz);</li>
+    <li><code>seconds</code> counts 0 to 59 and increments once per second;</li>
+    <li><code>minutes</code> counts 0 to 59 and increments when <code>seconds</code> wraps.</li>
+  </ul>
+  <p>While the main state is <code>WASHING</code>, the procedure also decrements <code>remaining_time</code> by one every second until it reaches 0. Each washing sub-state resets the counters when it ends, so the next sub-state starts timing from zero.</p>
+
+  <p><b>Estimated program time.</b> When the cycle starts, <code>calculate_time(temp, prewash, extra_rinse)</code> returns the estimate in seconds:</p>
+  <table>
+    <tr><th>Part</th><th>Seconds</th></tr>
+    <tr><td>Heating</td><td>(T − 15) × 2</td></tr>
+    <tr><td>Prewash (if enabled)</td><td>+ (T − 15) × 2</td></tr>
+    <tr><td>Rinse</td><td>+ 30, or + 60 with extra rinse</td></tr>
+    <tr><td>Wash</td><td>+ 60</td></tr>
+  </table>
+  <p>This gives the following values for the automatic programs:</p>
+  <table>
+    <tr><th>Program</th><th>T</th><th>Heating</th><th>Prewash</th><th>Rinse</th><th>Wash</th><th>Total</th></tr>
+    <tr><td>Quick Wash</td><td>30 °C</td><td>30</td><td>–</td><td>30</td><td>60</td><td><b>120 s</b></td></tr>
+    <tr><td>Shirts</td><td>60 °C</td><td>90</td><td>–</td><td>30</td><td>60</td><td><b>180 s</b></td></tr>
+    <tr><td>Dark Colors</td><td>40 °C</td><td>50</td><td>–</td><td>60</td><td>60</td><td><b>170 s</b></td></tr>
+    <tr><td>Dirty Laundry</td><td>40 °C</td><td>50</td><td>50</td><td>30</td><td>60</td><td><b>190 s</b></td></tr>
+    <tr><td>Antiallergenic</td><td>90 °C</td><td>150</td><td>–</td><td>60</td><td>60</td><td><b>270 s</b></td></tr>
+  </table>
+  <div class="note">The timers are written for <code>CLOCK_FREQ = 100 000 000</code>. On a board with a different oscillator, change <code>CLOCK_FREQ</code> in <code>washing_machine_pkg.vhd</code>. For fast simulation, a small value such as 100 makes one "second" last 100 clock cycles.</div>
+
+  <h3>2.8 Display and status LEDs</h3>
+  <p><code>display_controller_module</code> is purely combinational. <code>state_leds</code> shows the binary code of the main state, and <code>ssd_display</code> shows a value that depends on that state.</p>
+  <table>
+    <tr><th>Main state</th><th><code>state_leds</code></th><th><code>ssd_display</code> shows</th></tr>
+    <tr><td><code>IDLE</code></td><td><code>0000</code></td><td>0</td></tr>
+    <tr><td><code>MODE_SELECT</code></td><td><code>0001</code></td><td>1</td></tr>
+    <tr><td><code>CHECK_MODE</code></td><td><code>0010</code></td><td><code>A</code> (auto, value 10) or <code>M</code> (manual, value 13)</td></tr>
+    <tr><td><code>AUTO_PRESET</code></td><td><code>0011</code></td><td>program number 1 to 5</td></tr>
+    <tr><td><code>MANUAL_TEMP</code></td><td><code>0100</code></td><td>30, 40, 60 or 90 in BCD-style code (<code>0011 0000</code> = 30)</td></tr>
+    <tr><td><code>MANUAL_SPEED</code></td><td><code>0101</code></td><td>speed code: <code>8</code>, <code>1</code> (1000) or <code>2</code> (1200) in the upper nibble</td></tr>
+    <tr><td><code>MANUAL_OPTIONS</code></td><td><code>0110</code></td><td>stored options: <code>P</code> prewash, <code>r</code> rinse, <code>b</code> both, 0 none</td></tr>
+    <tr><td><code>READY</code></td><td><code>0111</code></td><td>remaining time</td></tr>
+    <tr><td><code>WASHING</code></td><td><code>1000</code></td><td>remaining time in seconds; once it reaches 0, the phase number 1 to 8</td></tr>
+  </table>
+  <p>Phase numbers shown when the remaining time is 0: 1 fill, 2 prewash, 3 heat, 4 main wash, 5 rinse, 6 extra rinse, 7 spin, 8 complete. The other sub-states (drains, rinse fill and extra rinse check) show 0.</p>
+</section>
+
+<!-- ============================ 3. MODULES ============================ -->
+<section id="modules">
+  <h2><span class="num">3</span>Module reference</h2>
+  <table>
+    <tr><th>File</th><th>Entity / package</th><th>Purpose</th></tr>
+    <tr><td><code>src/washing_machine_pkg.vhd</code></td><td><code>washing_machine_pkg</code></td><td>Shared types, constants, time calculation and counter helpers</td></tr>
+    <tr><td><code>src/main1.vhd</code></td><td><code>main</code></td><td>Top level: ports, module instances, auto/manual setting multiplexers</td></tr>
+    <tr><td><code>src/state_transition_module.vhd</code></td><td><code>state_transition_module</code></td><td>Main FSM</td></tr>
+    <tr><td><code>src/signal_handler_module.vhd</code></td><td><code>signal_handler_module</code></td><td>Settings, timers, washing sub-states, actuators</td></tr>
+    <tr><td><code>src/spin_decoder_module.vhd</code></td><td><code>spin_decoder_module</code></td><td>Spin phase decoder</td></tr>
+    <tr><td><code>src/display_controller_module.vhd</code></td><td><code>display_controller_module</code></td><td>Display and LED outputs</td></tr>
+  </table>
+
+  <h3>3.1 washing_machine_pkg</h3>
+  <ul>
+    <li><b>Types:</b> <code>state_type</code> (9 main states) and <code>washing_substate_type</code> (13 sub-states); <code>sec_counter_type</code>, <code>seconds_counter_type</code>, <code>minutes_counter_type</code> for the counters.</li>
+    <li><b>Temperature codes:</b> <code>TEMP_30C = "00"</code>, <code>TEMP_40C = "01"</code>, <code>TEMP_60C = "10"</code>, <code>TEMP_90C = "11"</code>.</li>
+    <li><b>Speed codes:</b> <code>SPEED_800 = "00"</code>, <code>SPEED_1000 = "01"</code>, <code>SPEED_1200 = "10"</code>.</li>
+    <li><b>Clock constants:</b> <code>CLOCK_FREQ = 100 000 000</code>, <code>ONE_SECOND = CLOCK_FREQ</code>, <code>ONE_MINUTE = 60</code> (in seconds, for the cascaded counters).</li>
+    <li><b><code>calculate_time</code></b>: estimated program duration (see 2.7).</li>
+    <li><b><code>update_counters</code></b>: advances the cascaded counters and, when asked, decrements the remaining time.</li>
+    <li><b><code>time_elapsed</code></b>: returns true when a minutes/seconds pair has reached a target. Available as a helper; the current design compares the counters directly.</li>
+  </ul>
+
+  <h3>3.2 main (top level)</h3>
+  <p>Declares the external ports listed in 2.1 and instantiates the four modules. Two multiplexers choose the settings sent to the display: <code>selected_temp</code> and <code>selected_speed</code> come from the automatic registers when <code>mode_auto = '1'</code> and from the manual registers otherwise.</p>
+
+  <h3>3.3 state_transition_module</h3>
+  <p>Inputs: <code>clk</code>, <code>reset</code>, <code>start_btn</code>, <code>door_closed</code>, <code>mode_auto</code>, <code>config_saved</code>, the three <code>*_saved</code> flags and <code>washing_substate</code>. Outputs: <code>current_state</code> and <code>next_state</code>. The transitions are listed in 2.4.</p>
+
+  <h3>3.4 signal_handler_module</h3>
+  <p>One clocked process with asynchronous reset. On every clock edge it updates the cascaded counters, then acts on the current main state:</p>
+  <ul>
+    <li><b><code>AUTO_PRESET</code></b>: loads temperature, speed, prewash and extra rinse from <code>preset_sel</code>.</li>
+    <li><b><code>MANUAL_TEMP</code>, <code>MANUAL_SPEED</code>, <code>MANUAL_OPTIONS</code></b>: on <code>config_saved = '1'</code> stores <code>temp_sel</code>, <code>speed_sel</code> or the two option buttons and raises the matching <code>*_saved</code> flag. The flag drops again when <code>config_saved</code> returns to <code>'0'</code> in that state.</li>
+    <li><b><code>READY</code></b>: on start, computes the program time, loads the remaining time, locks the door, resets the counters and sets the sub-state to <code>FILL_WATER</code>.</li>
+    <li><b><code>WASHING</code></b>: runs the sub-state sequence from 2.5 and the spin from 2.6.</li>
+    <li><b>Any other state</b>: all actuators off and the door unlocked.</li>
+  </ul>
+  <p>Outputs: <code>washing_substate</code>, the stored settings, the <code>*_saved</code> flags, <code>selected_time</code>, <code>remaining_time</code>, <code>counter</code> (current seconds value, for monitoring), the five actuator signals and <code>spin_phase</code>.</p>
+
+  <h3>3.5 spin_decoder_module</h3>
+  <p>A combinational <code>with … select</code> decoder from <code>spin_phase</code> to <code>spin_outputs</code>, as in the table in 2.6.</p>
+
+  <h3>3.6 display_controller_module</h3>
+  <p>A combinational process from the current state and settings to <code>ssd_display</code> and <code>state_leds</code>, as in 2.8. The helper function <code>int_to_ssd</code> converts an integer to an 8-bit unsigned value.</p>
+</section>
+
+<!-- ============================ 4. VERIFICATION ============================ -->
+<section id="verification">
+  <h2><span class="num">4</span>Simulation and verification</h2>
+  <p>The testbenches are in <code>tb1/</code>. They all use a 10 ns clock period (100 MHz).</p>
+  <table class="tb">
+    <colgroup><col style="width:24%"><col style="width:25%"><col style="width:21%"><col style="width:30%"></colgroup>
+    <tr><th>File</th><th>Testbench entity</th><th>Unit under test</th><th>What it checks</th></tr>
+    <tr><td><code>main_tb.vhd</code></td><td><code>tb_main</code></td><td><code>main</code></td><td>Reset, a start attempt with default settings, manual configuration (60 °C, 1000 rpm, prewash and extra rinse) and a start</td></tr>
+    <tr><td><code>state_transition_module_tb.vhd</code></td><td><code>state_transition_module_tb</code></td><td><code>state_transition_module</code></td><td>Automatic path to <code>WASHING</code> and back to <code>IDLE</code>, then the manual path driven by the <code>*_saved</code> flags</td></tr>
+    <tr><td><code>state_transition_module_td.vhd</code></td><td><code>state_transition_module_td</code></td><td><code>state_transition_module</code></td><td>Shorter FSM stimulus</td></tr>
+    <tr><td><code>signal_handler_inst_td.vhd</code></td><td><code>tb_signal_handler_module</code></td><td><code>signal_handler_module</code></td><td>Quick Wash preset, start from <code>READY</code> and the first 2 ms of <code>WASHING</code>, with <code>current_state</code> driven directly</td></tr>
+    <tr><td><code>signal_module_td.vhd</code></td><td><code>signal_module_td</code></td><td><code>signal_handler_module</code></td><td>Same stimulus as above, different entity name</td></tr>
+    <tr><td><code>spin_tb.vhd</code></td><td><code>tb_spin_decoder_module</code></td><td><code>spin_decoder_module</code></td><td>All four spin phases</td></tr>
+    <tr><td><code>display_tb.vhd</code></td><td><code>tb_display_controller_module</code></td><td><code>display_controller_module</code></td><td>Display and LED values for every main state, preset, temperature, speed and option combination</td></tr>
+  </table>
+  <p><code>tb1/state_transition_module.vhd</code> is a copy of the FSM kept next to its testbenches; add only one of the two copies to a simulation set.</p>
+
+  <h3>Running a simulation in Vivado</h3>
+  <ol>
+    <li>Create a project and add every file from <code>src/</code> as a design source.</li>
+    <li>Add the testbench you want from <code>tb1/</code> as a simulation source and set it as the simulation top (for example <code>tb_main</code>).</li>
+    <li>Run <b>Behavioral Simulation</b> and add <code>current_state</code>, <code>washing_substate</code>, <code>remaining_time</code> and the actuator signals of the signal handler to the waveform.</li>
+  </ol>
+  <div class="note">With <code>CLOCK_FREQ = 100 000 000</code>, one washing "second" takes 1 s of simulated time, so the full cycle needs well over a minute of simulation. Lower <code>CLOCK_FREQ</code> temporarily to watch the whole sequence quickly.</div>
+</section>
+
+<!-- ============================ 5. USER MANUAL ============================ -->
+<section id="manual">
+  <h2><span class="num">5</span>User manual</h2>
+  <p>This chapter assumes the inputs are mapped to switches and buttons on the FPGA board and the outputs to the display and LEDs.</p>
+
+  <h3>5.1 Start-up and reset</h3>
+  <ul>
+    <li>After programming the board, the controller is in <code>IDLE</code>: the LEDs show <code>0000</code> and the display shows 0.</li>
+    <li>Press <b>reset</b> at any time to stop the cycle and return to <code>IDLE</code>.</li>
+  </ul>
+
+  <h3>5.2 Automatic wash</h3>
+  <ol>
+    <li>Set <code>mode_auto</code> to <b>1</b>.</li>
+    <li>Close the door (<code>door_closed = 1</code>). The LEDs pass through <code>0001</code> and <code>0010</code> and stop at <code>0011</code> (<code>AUTO_PRESET</code>).</li>
+    <li>Choose a program with <code>preset_sel</code>. The display shows its number, 1 to 5.</li>
+    <li>Press <b>config_saved</b>. The LEDs show <code>0111</code> (<code>READY</code>).</li>
+    <li>Press <b>start</b>. The door locks, the LEDs show <code>1000</code> and the display counts down the remaining time.</li>
+  </ol>
+
+  <h3>5.3 Manual wash</h3>
+  <ol>
+    <li>Set <code>mode_auto</code> to <b>0</b> and close the door. The LEDs show <code>0100</code> (<code>MANUAL_TEMP</code>).</li>
+    <li>Choose the temperature with <code>temp_sel</code> and press <b>config_saved</b>. The LEDs move to <code>0101</code>.</li>
+    <li>Release <b>config_saved</b>, choose the spin speed with <code>speed_sel</code> and press it again. The LEDs move to <code>0110</code>.</li>
+    <li>Release it, set <code>prewash_btn</code> and <code>extra_rinse_btn</code> as wanted and press <b>config_saved</b> once more. The LEDs show <code>0111</code> (<code>READY</code>).</li>
+    <li>Press <b>start</b> to begin the wash.</li>
+  </ol>
+  <div class="note warn"><b>Confirm button.</b> Each configuration step stores its value on the first clock edge where <code>config_saved = '1'</code>. A press on a real button lasts millions of clock cycles, so connect <code>config_saved</code> through a debouncer and single-pulse (edge) detector. Otherwise one long press can store temperature, speed and options in one go.</div>
+
+  <h3>5.4 During the wash</h3>
+  <ul>
+    <li>The display shows the remaining time in seconds. If it reaches 0 before the cycle ends, the display shows the current phase number instead (see 2.8).</li>
+    <li>The door stays locked until the cycle is complete.</li>
+    <li>When the cycle ends, the controller returns to <code>IDLE</code>, the door unlocks and a new cycle can be configured.</li>
+  </ul>
+</section>
+
+<!-- ============================ 6. FURTHER ============================ -->
+<section id="further">
+  <h2><span class="num">6</span>Known limitations and further development</h2>
+  <p>These are behaviours of the current code that are worth knowing when testing it, with the change that would address each one.</p>
+  <table>
+    <tr><th>Observation</th><th>Effect</th><th>Possible improvement</th></tr>
+    <tr><td>In <code>READY</code>, <code>remaining_time</code> is loaded from <code>selected_time</code> on the same clock edge that <code>selected_time</code> is computed.</td><td>The countdown starts from the previous cycle's estimate (0 on the first cycle).</td><td>Load <code>time_remaining</code> directly with the <code>calculate_time</code> result.</td></tr>
+    <tr><td><code>temp_code</code> uses the automatic temperature only while the state is <code>AUTO_PRESET</code>.</td><td>In <code>READY</code> the estimate is computed from the manual temperature register, also in automatic mode.</td><td>Select by <code>mode_auto</code>, as <code>main</code> already does for the display.</td></tr>
+    <tr><td><code>calculate_time</code> is an estimate independent of the actual sub-state durations.</td><td>The countdown and the real cycle length can differ.</td><td>Derive the estimate from the same constants the sub-states use.</td></tr>
+    <tr><td>Heating has a fixed 8 s duration.</td><td>The chosen temperature changes the estimate but not the real heating time.</td><td>Add a simulated temperature counter or a temperature sensor input.</td></tr>
+    <tr><td>Spin speed is stored and shown but not used by the spin logic.</td><td>All spin programs behave the same.</td><td>Make the spin phases or their durations depend on the selected speed.</td></tr>
+    <tr><td>The actuator signals and <code>spin_outputs</code> are internal.</td><td>They cannot be seen on the board.</td><td>Add them as top-level outputs and map them to LEDs.</td></tr>
+    <tr><td><code>ssd_display</code> is an 8-bit value, not a segment pattern.</td><td>A real seven-segment display needs a decoder.</td><td>Add a BCD conversion and a multiplexed seven-segment driver.</td></tr>
+    <tr><td><code>COMPLETE</code> contains a one-minute wait before unlocking.</td><td>The main FSM leaves <code>WASHING</code> immediately, so the wait never runs and the door unlocks right away.</td><td>Keep the FSM in <code>WASHING</code> until the wait has finished, if a delay is wanted.</td></tr>
+    <tr><td>The door sensor is not checked during <code>WASHING</code>.</td><td>Opening the door does not pause the cycle.</td><td>Add a paused state entered when <code>door_closed = '0'</code>.</td></tr>
+    <tr><td><code>main1.vhd</code> declares its own copies of <code>state_type</code> and <code>washing_substate_type</code>.</td><td>Two type declarations with the same names exist side by side.</td><td>Remove the local copies and use the package types only.</td></tr>
+  </table>
+
+  <h3>Ideas for new features</h3>
+  <ul>
+    <li>A water-level sensor input to end filling and draining instead of fixed times.</li>
+    <li>A buzzer or LED pattern when the cycle is complete.</li>
+    <li>Pause and resume, and an error state for sensor faults.</li>
+    <li>Real-length wash phases selectable with a "demo" generic.</li>
+  </ul>
+</section>
+
+</body>
+</html>

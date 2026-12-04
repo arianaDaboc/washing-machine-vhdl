@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="300" viewBox="0 0 880 300" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Watch the washing machine controller demo video</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f1a2b"/>
+      <stop offset="1" stop-color="#16345a"/>
+    </linearGradient>
+    <clipPath id="drum"><circle r="17"/></clipPath>
+  </defs>
+  <rect width="880" height="300" rx="18" fill="url(#bg)"/>
+  <g transform="translate(56 64)">
+    <rect width="44" height="44" rx="10" fill="#dbe9fb"/>
+    <rect x="9" y="6" width="26" height="32" rx="4" fill="none" stroke="#1f4e86" stroke-width="2.5"/>
+    <line x1="9" y1="13" x2="35" y2="13" stroke="#1f4e86" stroke-width="2"/>
+    <circle cx="14" cy="9.5" r="1.4" fill="#1f4e86"/>
+    <circle cx="22" cy="25" r="8" fill="none" stroke="#1f4e86" stroke-width="2.5"/>
+    <path d="M16 26 Q19 22 22 26 T28 26" fill="none" stroke="#1f4e86" stroke-width="2"/>
+    <text x="58" y="31" font-size="26" font-weight="700" fill="#ffffff">washing-machine-vhdl</text>
+  </g>
+  <text x="56" y="164" font-size="38" font-weight="700" fill="#ffffff">Washing machine controller</text>
+  <text x="56" y="200" font-size="18" fill="#a9bfd9">Finite state machines in VHDL, from program select to final spin</text>
+  <g font-size="14" font-weight="600" fill="#dbe9fb">
+    <rect x="56" y="226" width="70" height="28" rx="14" fill="#25406a"/><text x="91" y="245" text-anchor="middle">VHDL</text>
+    <rect x="134" y="226" width="70" height="28" rx="14" fill="#25406a"/><text x="169" y="245" text-anchor="middle">FPGA</text>
+    <rect x="212" y="226" width="62" height="28" rx="14" fill="#25406a"/><text x="243" y="245" text-anchor="middle">FSM</text>
+    <rect x="282" y="226" width="74" height="28" rx="14" fill="#25406a"/><text x="319" y="245" text-anchor="middle">Nexys</text>
+    <rect x="364" y="226" width="72" height="28" rx="14" fill="#25406a"/><text x="400" y="245" text-anchor="middle">Vivado</text>
+  </g>
+  <g transform="translate(718 150)">
+    <circle r="62" fill="#2f63a8"/>
+    <circle r="62" fill="none" stroke="#86b6f0" stroke-opacity="0.35" stroke-width="10"/>
+    <path d="M-18 -30 L-18 30 L32 0 Z" fill="#ffffff"/>
+    <text y="100" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle">Watch the demo</text>
+    <text y="122" font-size="14" fill="#a9bfd9" text-anchor="middle">plays in the browser</text>
+  </g>
+</svg>

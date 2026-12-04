@@ -1,14 +1,31 @@
 # Washing Machine Controller in VHDL
 
+[![Watch the washing machine controller demo](documentation/media/demo-banner.svg)](https://arianadaboc.github.io/washing-machine-vhdl/demo.html)
+
+<p align="center">
+  <a href="https://arianadaboc.github.io/washing-machine-vhdl/demo.html"><b>Watch the demo</b></a> (1:59, plays in the browser)
+  &nbsp;·&nbsp;
+  <a href="documentation/documentation.pdf"><b>Project documentation (PDF)</b></a>
+</p>
+
 A digital **washing machine controller** for FPGA, written in VHDL as a set of **finite state machines**. It supports automatic programs and a manual mode with configurable temperature, spin speed, prewash and extra rinse, and shows the remaining time and the current state on a seven-segment display and LEDs.
 
 📄 **[Read the project documentation (PDF)](documentation/documentation.pdf)**: specification, state diagrams, timing, module reference, user manual and known limitations. It opens directly in the browser.
 
 ## Demo
 
-[![Demo: the controller running a manual cycle and then the Dirty Laundry program](documentation/media/demo-preview.gif)](documentation/media/demo.mp4)
+[![Demo: a Nexys 4 DDR board showing the controller's LEDs, display and switches during a simulated wash](documentation/media/demo-preview.gif)](https://arianadaboc.github.io/washing-machine-vhdl/demo.html)
 
-▶️ **[Watch the full demo video (MP4, 1:20)](documentation/media/demo.mp4)**: a manual cycle, then the Dirty Laundry program, with the drum, valves, heater, door lock, display and LEDs animated from a GHDL simulation of the design in `src/`.
+▶️ **[Watch the full demo video (1:59)](https://arianadaboc.github.io/washing-machine-vhdl/demo.html)** (plays in the browser): a manual cycle, then the Dirty Laundry program, shown on a Nexys 4 DDR board: state LEDs, actuator LEDs, seven-segment display, switches and buttons.
+
+> The video is an **illustration generated from a GHDL simulation** of the unchanged design in `src/`, not a recording of real hardware. The simulated outputs are drawn onto a photo of the board, following the suggested wiring in section 5.5 of the documentation.
+
+🖼️ **[Board view of every state](documentation/media/board-states/)**: one image per main state and washing sub-state.
+
+<p align="center">
+  <img src="documentation/media/board-states/05-manual-temp.jpg" width="49%" alt="MANUAL_TEMP on the board">
+  <img src="documentation/media/board-states/13-washing-main-wash.jpg" width="49%" alt="MAIN_WASH on the board">
+</p>
 
 ---
 

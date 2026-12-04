@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Washing Machine Controller Demo</title>
+  <style>
+    html, body { margin: 0; min-height: 100%; background: #0f1a2b; color: #fff; font-family: Arial, sans-serif; }
+    body { display: grid; place-items: center; padding: 24px; box-sizing: border-box; }
+    main { width: min(1200px, 100%); }
+    h1 { margin: 0 0 16px; font-size: 24px; letter-spacing: 0; }
+    p { margin: 16px 0 0; color: #a9bfd9; font-size: 15px; line-height: 1.5; }
+    a { color: #86b6f0; }
+    video { display: block; width: 100%; max-height: calc(100vh - 140px); background: #000; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Washing machine controller in VHDL: demo</h1>
+    <video id="demo" controls autoplay muted playsinline preload="auto" poster="documentation/media/demo-preview.gif">
+      <source src="documentation/media/demo.mp4" type="video/mp4">
+      Your browser does not support MP4 video playback.
+    </video>
+    <p>A manual cycle, then the Dirty Laundry program, shown on a Nexys 4 DDR. Illustration generated from a GHDL simulation of the design, not a recording of real hardware.
+      <a href="https://github.com/arianaDaboc/washing-machine-vhdl">Back to the repository</a></p>
+  </main>
+  <script>
+    // The video has no sound track, so it can start playing as soon as the page opens.
+    (function () {
+      var video = document.getElementById('demo');
+      var attempt = video.play();
+      if (attempt && attempt.catch) { attempt.catch(function () {}); }
+    })();
+  </script>
+</body>
+</html>
